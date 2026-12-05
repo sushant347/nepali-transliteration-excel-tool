@@ -110,11 +110,30 @@ def _set_word_cell_background(cell, hex_color):
     if not hex_color:
         return
     tc_pr = cell._tc.get_or_add_tcPr()
+    existing = tc_pr.find(qn("w:shd"))
+    if existing is not None:
+        tc_pr.remove(existing)
     shd = OxmlElement("w:shd")
     shd.set(qn("w:val"), "clear")
     shd.set(qn("w:color"), "auto")
     shd.set(qn("w:fill"), hex_color)
     tc_pr.append(shd)
+
+
+def _get_word_cell_background(cell):
+    try:
+        tc_pr = cell._tc.tcPr
+        if tc_pr is None:
+            return None
+        shd = tc_pr.find(qn("w:shd"))
+        if shd is None:
+            return None
+        fill = _normalize_hex_color(shd.get(qn("w:fill")))
+        if fill and fill != "FFFFFF":
+            return f"#{fill.lower()}"
+    except Exception:
+        return None
+    return None
 
 
 def _set_word_run_font(run, font_name):
@@ -234,6 +253,64 @@ def _alignment_to_css(value):
     return "left"
 
 
+def _get_raw_style_value(style_value, key):
+    if not style_value:
+        return None
+    for part in str(style_value).split(";"):
+        if ":" not in part:
+            continue
+        name, value = part.split(":", 1)
+        if name.strip().lower() == key:
+            return value.strip()
+    return None
+
+
+def _parse_font_size_pt(raw_value):
+    if not raw_value:
+        return None
+    cleaned = str(raw_value).strip().lower()
+    try:
+        if cleaned.endswith("pt"):
+            size = float(cleaned[:-2].strip())
+        elif cleaned.endswith("px"):
+            size = float(cleaned[:-2].strip()) * 0.75
+        else:
+            size = float(cleaned)
+        if 1 <= size <= 400:
+            return round(size, 1)
+    except ValueError:
+        return None
+    return None
+
+
+def _clean_font_family(raw_value):
+    if not raw_value:
+        return None
+    primary = str(raw_value).split(",")[0].strip().strip("'\"")
+    return primary or None
+
+
+def _parse_css_color_hex(raw_value):
+    if not raw_value:
+        return None
+    cleaned = str(raw_value).strip()
+    hex_direct = _normalize_hex_color(cleaned)
+    if hex_direct:
+        return hex_direct
+    if cleaned.startswith("#") and len(cleaned) == 4:
+        expanded = "".join(ch * 2 for ch in cleaned[1:])
+        return _normalize_hex_color(expanded)
+    if cleaned.lower().startswith("rgb(") and cleaned.endswith(")"):
+        parts = [p.strip() for p in cleaned[4:-1].split(",")]
+        if len(parts) == 3:
+            try:
+                r, g, b = (max(0, min(255, int(float(p)))) for p in parts)
+                return f"{r:02X}{g:02X}{b:02X}"
+            except ValueError:
+                return None
+    return None
+
+
 def _append_html_node(paragraph, node, style, font_name=None):
     if isinstance(node, NavigableString):
         text = str(node).replace("\xa0", " ")
@@ -243,8 +320,13 @@ def _append_html_node(paragraph, node, style, font_name=None):
         run.bold = style.get("bold", False)
         run.italic = style.get("italic", False)
         run.underline = style.get("underline", False)
-        if font_name:
-            _set_word_run_font(run, font_name)
+        if style.get("strike"):
+            run.font.strike = True
+        if style.get("font_size_pt"):
+            run.font.size = Pt(style["font_size_pt"])
+        effective_font = style.get("font_name") or font_name
+        if effective_font:
+            _set_word_run_font(run, effective_font)
         return
 
     if not isinstance(node, Tag):
@@ -265,14 +347,29 @@ def _append_html_node(paragraph, node, style, font_name=None):
         if font_style == "italic":
             next_style["italic"] = True
         decoration = _get_style_value(style_attr, "text-decoration")
-        if decoration and "underline" in decoration:
-            next_style["underline"] = True
+        if decoration:
+            if "underline" in decoration:
+                next_style["underline"] = True
+            if "line-through" in decoration:
+                next_style["strike"] = True
+        parsed_size = _parse_font_size_pt(_get_style_value(style_attr, "font-size"))
+        if parsed_size:
+            next_style["font_size_pt"] = parsed_size
+        parsed_family = _clean_font_family(_get_raw_style_value(style_attr, "font-family"))
+        if parsed_family:
+            next_style["font_name"] = parsed_family
+    if tag == "font" and node.get("face"):
+        parsed_face = _clean_font_family(node.get("face"))
+        if parsed_face:
+            next_style["font_name"] = parsed_face
     if tag in {"strong", "b"}:
         next_style["bold"] = True
     if tag in {"em", "i"}:
         next_style["italic"] = True
     if tag == "u":
         next_style["underline"] = True
+    if tag in {"s", "strike", "del"}:
+        next_style["strike"] = True
 
     for child in node.children:
         _append_html_node(paragraph, child, next_style, font_name)
@@ -380,6 +477,11 @@ def _html_to_word_document(html, font_name=None):
                     word_cell = table.cell(row_idx, col_idx)
                     if row_span > 1 or col_span > 1:
                         word_cell = word_cell.merge(table.cell(row_idx + row_span - 1, col_idx + col_span - 1))
+                    cell_bg = _parse_css_color_hex(
+                        _get_raw_style_value(cell_node.get("style"), "background-color") or cell_node.get("bgcolor")
+                    )
+                    if cell_bg:
+                        _set_word_cell_background(word_cell, cell_bg)
                     process_container(cell_node, word_cell)
                 continue
 
@@ -454,6 +556,8 @@ def _paragraph_to_html(paragraph):
             segment = f"<em>{segment}</em>"
         if run.underline:
             segment = f"<u>{segment}</u>"
+        if run.font and run.font.strike:
+            segment = f"<s>{segment}</s>"
         styles = []
         font_name = _get_word_run_font_name(run, paragraph)
         if font_name:
@@ -536,6 +640,9 @@ def _table_to_html(table):
                 attrs.append(f"colspan='{colspan}'")
             if rowspan > 1:
                 attrs.append(f"rowspan='{rowspan}'")
+            cell_bg = _get_word_cell_background(cell)
+            if cell_bg:
+                attrs.append(f"style='background-color:{cell_bg}'")
                 
             attr_str = " " + " ".join(attrs) if attrs else ""
             html.append(f"<td{attr_str}>{content}</td>")
