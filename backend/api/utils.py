@@ -235,3 +235,154 @@ def translate_english_to_nepali(text: str) -> tuple[str, list[str], int]:
     return result, untranslated, translated_count
 
 
+# ---------------------------------------------------------------------------
+# Suggestion-generation helpers
+# ---------------------------------------------------------------------------
+
+def _last_token(text: str) -> str:
+    parts = (text or "").strip().split()
+    if not parts:
+        return ""
+    return re.sub(r"^[^A-Za-z0-9]+|[^A-Za-z0-9]+$", "", parts[-1]).lower()
+
+
+def replace_last_word(sentence: str, replacement: str) -> str:
+    words = (sentence or "").split()
+    if not words:
+        return replacement
+    # Unicode vowel marks in Devanagari are not always classified as `\w`;
+    # use an explicit punctuation set so a final `े` is not duplicated.
+    trailing_punctuation = re.search(r"[.,;:!?…।॥]+$", words[-1])
+    suffix = trailing_punctuation.group(0) if trailing_punctuation else ""
+    words[-1] = f"{replacement}{suffix}"
+    return " ".join(words)
+
+
+def _is_roman_text(text: str) -> bool:
+    text_lower = (text or "").lower().strip()
+    if not text_lower:
+        return False
+    ascii_letters = sum(1 for c in text_lower if ord(c) < 128 and c.isalpha())
+    return ascii_letters > 0
+
+
+def _token_variants(token: str) -> list[str]:
+    variants = [token]
+    consonant_endings = set("bcdfghjklmnpqrstvwxyz")
+    if token and token[-1] in consonant_endings:
+        variants.append(f"{token}a")
+    if token.endswith("ee"):
+        variants.append(f"{token[:-2]}i")
+    elif token.endswith("i"):
+        variants.append(f"{token[:-1]}ee")
+    if token.endswith("oo"):
+        variants.append(f"{token[:-2]}u")
+    elif token.endswith("u"):
+        variants.append(f"{token[:-1]}oo")
+    return _unique_keep_order(variants)
+
+
+def _transliteration_candidates(token: str) -> list[str]:
+    roman_schemes = [sanscript.ITRANS, sanscript.HK]
+    for scheme_name in ("OPTITRANS",):
+        scheme = getattr(sanscript, scheme_name, None)
+        if scheme and scheme not in roman_schemes:
+            roman_schemes.append(scheme)
+
+    candidates = []
+    normalized_token = token.translate(str.maketrans({"w": "v", "W": "V", "f": "ph", "F": "Ph"}))
+
+    if normalized_token.lower().endswith("rna"):
+        normalized_token = normalized_token[:-3] + "rNa"
+
+    for scheme in roman_schemes:
+        for t in [token, normalized_token]:
+            try:
+                raw = transliterate(t, scheme, sanscript.DEVANAGARI)
+                normalized = _normalize_devanagari_text(raw)
+                # Only add if it didn't leave untranslated English artifacts (e.g., "w" or "v")
+                if normalized and len(normalized) > 1 and not re.search(r"[A-Za-z]", normalized):
+                    candidates.append(normalized)
+            except Exception:
+                continue
+    return _unique_keep_order(candidates)
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+def build_sentence_suggestions(roman_text: str, transliterated_sentence: str, limit: int = 4) -> list[str]:
+    """
+    Generate suggestions for a (possibly multi-word) Roman input.
+
+    Strategy:
+      - The last typed word drives the suggestion variants.
+      - But first we rebuild the full sentence using word-by-word custom-dict
+        replacement, so mid-sentence words like "butwal" are also fixed.
+    """
+    normalized_phrase = re.sub(r"[^a-z0-9]+", " ", (roman_text or "").lower()).strip()
+    if normalized_phrase in ROMANIZED_PHRASE_TRANSLATIONS:
+        return [transliterated_sentence] if transliterated_sentence else []
+
+    token = _last_token(roman_text)
+    if not token:
+        return [transliterated_sentence] if transliterated_sentence else []
+
+    if len(token) < 2 or not _is_roman_text(token):
+        return [transliterated_sentence] if transliterated_sentence else []
+
+    # -----------------------------------------------------------------------
+    # Re-transliterate the whole sentence word-by-word using the custom dict
+    # so every word (not just the last) benefits from it.
+    # -----------------------------------------------------------------------
+    base_sentence = roman_to_nepali(roman_text)
+
+    candidate_words: list[str] = []
+    has_exact_dictionary_entry = token in CUSTOM_WORD_SUGGESTIONS
+
+    for variant in _token_variants(token):
+        if variant in CUSTOM_WORD_SUGGESTIONS:
+            candidate_words.extend(CUSTOM_WORD_SUGGESTIONS[variant])
+
+    # Prefix matches in custom suggestions (3+ chars)
+    prefix_matches = []
+    for dictionary_key, mapped_words in CUSTOM_WORD_SUGGESTIONS.items():
+        if (
+            not has_exact_dictionary_entry
+            and dictionary_key.startswith(token)
+            and len(token) >= 3
+        ):
+            candidate_words.extend(mapped_words)
+            prefix_matches.extend(mapped_words)
+
+    # Generate phonetic alternatives only when there is no exact dictionary
+    # entry. Otherwise those alternatives can outrank a known correct form
+    # (for example "butwal" -> "बुत्वल").
+    if len(token) >= 3 and not has_exact_dictionary_entry:
+        for variant in _token_variants(token):
+            candidate_words.extend(_transliteration_candidates(variant))
+
+    unique_words = _unique_keep_order(candidate_words)
+    unique_words = [w for w in unique_words if w and len(w.strip()) > 1]
+
+    suggestions: list[str] = []
+
+    # Build full-sentence variants by swapping last word
+    for word in unique_words:
+        sentence = replace_last_word(base_sentence, word)
+        if sentence and sentence not in suggestions:
+            suggestions.append(sentence)
+
+    # Always include the fully word-by-word transliterated sentence first
+    if base_sentence and base_sentence not in suggestions:
+        if prefix_matches and not has_exact_dictionary_entry:
+            suggestions.append(base_sentence)
+        else:
+            suggestions.insert(0, base_sentence)
+
+    # Also include the raw ITRANS result if it's different
+    if transliterated_sentence and transliterated_sentence not in suggestions:
+        suggestions.append(transliterated_sentence)
+
+    return suggestions[:limit]
