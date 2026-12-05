@@ -360,3 +360,1162 @@ body {
   background: #f0f2f5;
 }
 
+/* ---- Title Bar (top chrome) ---- */
+.word-title-bar {
+  display: flex;
+  align-items: center;
+  background: var(--word-blue);
+  color: #fff;
+  padding: 0 12px;
+  height: 38px;
+  flex-shrink: 0;
+  gap: 8px;
+  user-select: none;
+}
+
+.word-title-bar-logo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin-right: 8px;
+}
+.word-title-bar-logo .doc-icon {
+  width: 22px; height: 22px;
+  background: rgba(255,255,255,.2);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+.word-title-name {
+  flex: 1;
+  text-align: center;
+  font-size: 0.78rem;
+  color: rgba(255,255,255,.9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.word-title-actions {
+  display: flex;
+  gap: 2px;
+}
+.word-title-actions button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255,255,255,.8);
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  transition: background var(--trans);
+}
+.word-title-actions button:hover { background: rgba(255,255,255,.15); }
+
+/* ---- Ribbon Tabs (File / Home / Insert / etc.) ---- */
+.word-ribbon-tabs {
+  display: flex;
+  align-items: flex-end;
+  background: var(--word-blue);
+  padding: 0 8px;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.ribbon-tab {
+  appearance: none;
+  border: none;
+  border-radius: 4px 4px 0 0;
+  background: transparent;
+  color: rgba(255,255,255,.75);
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 6px 14px;
+  transition: all var(--trans);
+  position: relative;
+  margin-bottom: -1px;
+}
+.ribbon-tab:hover { color: #fff; background: rgba(255,255,255,.1); }
+.ribbon-tab.active {
+  background: #f0f2f5;
+  color: var(--word-blue);
+  font-weight: 700;
+  border: 1px solid #d1d5db;
+  border-bottom: 1px solid #f0f2f5;
+}
+
+/* ---- Ribbon Content Area ---- */
+.word-ribbon {
+  display: flex;
+  align-items: stretch;
+  background: #f0f2f5;
+  border-bottom: 1px solid #d1d5db;
+  padding: 4px 8px;
+  flex-shrink: 0;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  min-height: 70px;
+}
+
+/* Ribbon group (like "Clipboard", "Font", "Paragraph" in Word) */
+.ribbon-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid #d1d5db;
+  padding: 0 10px;
+  min-width: fit-content;
+  gap: 2px;
+}
+.ribbon-group:last-child { border-right: none; }
+
+.ribbon-group-content {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  padding-top: 4px;
+}
+
+/* Vertical sub-group inside a group */
+.ribbon-group-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ribbon-group-label {
+  font-size: 0.66rem;
+  color: #6b7280;
+  text-align: center;
+  margin-top: auto;
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+/* ---- Ribbon Buttons ---- */
+.rb {
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #374151;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 3px 7px;
+  min-height: 28px;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+  user-select: none;
+}
+.rb:hover {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+}
+.rb:active {
+  background: #d1d5db;
+}
+.rb.active {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.rb:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Large ribbon button (with icon on top) */
+.rb-large {
+  flex-direction: column;
+  min-height: 52px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  min-width: 44px;
+}
+.rb-large .rb-icon { font-size: 1.3rem; line-height: 1; }
+
+/* Medium ribbon button */
+.rb-med {
+  padding: 3px 8px;
+  min-height: 24px;
+  font-size: 0.74rem;
+}
+
+/* Icon-only button */
+.rb-icon-only {
+  min-width: 28px;
+  padding: 3px;
+}
+
+/* Primary action button (blue, filled) */
+.rb-primary {
+  background: var(--word-blue);
+  border-color: var(--word-blue-dark);
+  color: #fff;
+}
+.rb-primary:hover {
+  background: var(--word-blue-dark);
+  border-color: var(--word-blue-dark);
+  color: #fff;
+}
+
+/* ---- Font controls in ribbon ---- */
+.ribbon-font-family {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2937;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  padding: 3px 6px;
+  height: 28px;
+  min-width: 110px;
+  max-width: 140px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--trans);
+}
+.ribbon-font-family:focus { border-color: var(--word-blue-mid); }
+
+.ribbon-font-size {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f2937;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.76rem;
+  padding: 3px 4px;
+  height: 28px;
+  width: 44px;
+  text-align: center;
+  outline: none;
+  transition: border-color var(--trans);
+}
+.ribbon-font-size:focus { border-color: var(--word-blue-mid); }
+
+/* Color swatch button */
+.color-swatch {
+  width: 22px; height: 22px;
+  border-radius: 3px;
+  border: 1.5px solid rgba(0,0,0,.2);
+  cursor: pointer;
+  transition: transform var(--trans), border-color var(--trans);
+  padding: 0;
+  appearance: none;
+}
+.color-swatch:hover { transform: scale(1.15); border-color: rgba(0,0,0,.4); }
+
+/* ---- Status / Info Bar ---- */
+.word-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--word-blue);
+  color: rgba(255,255,255,.8);
+  padding: 0 12px;
+  height: 24px;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  border-top: 1px solid var(--word-blue-dark);
+  margin-top: auto;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-sep { opacity: .3; }
+
+.status-notice {
+  flex: 1;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-right {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Zoom controls in status bar */
+.zoom-slider {
+  width: 80px;
+  accent-color: rgba(255,255,255,.7);
+}
+
+/* ---- Document Area — MS Word gray background ---- */
+.word-doc-area {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Exact MS Word canvas background color */
+  background: #525659;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 24px 24px 80px;
+  position: relative;
+  scroll-behavior: smooth;
+}
+
+/* =======================================================================
+   A4 PAPER
+   A single white contentEditable div that grows indefinitely.
+   Page gaps are drawn by the .word-page-break children (DOM elements
+   with their own gradient background), not by the paper's background.
+   This works regardless of where exactly the break is inserted.
+   ======================================================================= */
+.word-paper {
+  background: #ffffff;
+
+  width: 794px;
+  min-height: 1123px;
+  padding: 96px;
+  box-sizing: border-box;
+
+  /* MS Word paper shadow */
+  box-shadow:
+    0 1px 3px  rgba(0,0,0,.12),
+    0 4px 16px rgba(0,0,0,.20),
+    0 24px 48px rgba(0,0,0,.15);
+
+  position: relative;
+  outline: none;
+  font-family: 'Calibri', 'Carlito', sans-serif;
+  font-size: 11pt;
+  line-height: 1.15;
+  color: #1a1a1a;
+  overflow: visible;       /* break divs use negative margins – must not clip */
+  flex-shrink: 0;
+  word-wrap:     break-word;
+  overflow-wrap: break-word;
+}
+
+.word-paper:empty::before {
+  content: attr(data-placeholder);
+  color: #bfc5cc;
+  font-style: italic;
+  pointer-events: none;
+  display: block;
+}
+
+.word-paper:focus { outline: none; }
+
+/* -----------------------------------------------------------------------
+   Force ALL imported content to fit within the 602px content column.
+   Uses aggressive specificity so docx-converter inline styles are overridden.
+   ----------------------------------------------------------------------- */
+.word-paper * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.word-paper > p,
+.word-paper > div:not(.word-page-break),
+.word-paper > h1, .word-paper > h2, .word-paper > h3,
+.word-paper > h4, .word-paper > h5, .word-paper > h6,
+.word-paper > ul, .word-paper > ol, .word-paper > blockquote {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.word-paper ul,
+.word-paper ol {
+  padding-left: 1.75em;
+  margin: 0 0 0.75em 0;
+  list-style-position: outside;
+  white-space: normal;
+}
+
+.word-paper ul { list-style-type: disc; }
+.word-paper ol { list-style-type: decimal; }
+
+.word-paper ul ul { list-style-type: circle; }
+.word-paper ul ul ul { list-style-type: square; }
+
+.word-paper ol ol { list-style-type: lower-alpha; }
+.word-paper ol ol ol { list-style-type: lower-roman; }
+
+.word-paper .word-page-break,
+.word-paper .word-page-break * {
+  box-sizing: border-box;
+  max-width: none !important;
+}
+
+.word-paper li {
+  display: list-item;
+  padding-left: 0.25em;
+  margin: 0.15em 0;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+/* Inline spans must also wrap */
+.word-paper span {
+  word-break: break-word;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+.word-paper img {
+  max-width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+
+/* =======================================================================
+   PAGE-BREAK DOM ELEMENT — renders the visual page gap
+
+   Each auto-inserted break fills the unused content space of the current
+   A4 page, then draws the same page edge / gray gap / next-page top margin
+   that print uses.
+
+   The negative left/right margins escape the paper's 96px padding so
+   the element spans the full 794px paper width.
+
+   Because this element carries its own background gradient, the gap
+   renders correctly wherever the element is inserted — even if the
+   block that triggered the break didn't end exactly at the A4 boundary.
+   ======================================================================= */
+.word-page-break {
+  display: block;
+
+  /* Escape padding → visual width = 794px (full paper width) */
+  margin-left:  -96px;
+  margin-right: -96px;
+  width: calc(100% + 192px);
+  max-width: none !important;
+
+  height: calc(var(--break-fill, 0px) + 224px);
+  background: #ffffff;
+  clear: both;
+  line-height: 0;
+
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  /* For @media print: force a hard page break */
+  page-break-before: always;
+  break-before: page;
+
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;      /* sit on top of paper background */
+}
+
+.word-page-break::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  top: calc(var(--break-fill, 0px) + 96px);
+  height: 32px;
+  background: #525659;
+  border-top: 2px solid #7a8c99;
+  border-bottom: 2px solid #7a8c99;
+  box-sizing: border-box;
+}
+
+/* Page-number tag centered in the gray strip */
+.word-page-break[data-page-label]::before {
+  content: attr(data-page-label);
+  position: absolute;
+  left: 50%;
+  top: calc(var(--break-fill, 0px) + 112px);
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: rgba(255,255,255,.5);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.page-anchor {
+  margin: 0;
+  min-height: 1em;
+  line-height: 1.15;
+}
+
+.page-tail {
+  margin: 0;
+  min-height: var(--page-content-h, 931px);
+}
+
+/* =======================================================================
+   TABLE STYLES — constrained to page content width (602px)
+   table-layout: fixed is the key: combined with width:100% it forces
+   columns to share the available space instead of overflowing.
+   ======================================================================= */
+.word-paper table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  margin: 6px 0 14px;
+  word-break: break-word;
+}
+
+.word-paper colgroup,
+.word-paper col {
+  width: auto !important;    /* remove any fixed col widths from docx */
+}
+
+.word-paper th,
+.word-paper td {
+  border: 1px solid #c4cdd6 !important;
+  padding: 5px 9px !important;
+  text-align: left;
+  vertical-align: top;
+  position: relative;
+  word-break: break-word !important;
+  overflow-wrap: break-word !important;
+  white-space: normal !important;
+  max-width: 0;              /* crucial for table-layout:fixed to actually work */
+  overflow: hidden;
+}
+
+.word-paper th {
+  background: #f0f4f8;
+  font-weight: 600;
+}
+
+/* Column / row / all selection highlight */
+.word-paper .table-col-selected,
+.word-paper .table-row-selected,
+.word-paper .table-all-selected {
+  background: #dbeafe !important;
+  outline: 1px solid #93c5fd;
+}
+
+/* Table resize handles */
+.table-col-resizer {
+  position: absolute;
+  top: 0; right: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  background: transparent;
+  z-index: 4;
+}
+.table-col-resizer:hover { background: rgba(43,87,154,.3); }
+
+.table-row-resizer {
+  position: absolute;
+  left: 0; bottom: -3px;
+  width: 100%;
+  height: 6px;
+  cursor: row-resize;
+  background: transparent;
+  z-index: 4;
+}
+.table-row-resizer:hover { background: rgba(43,87,154,.3); }
+
+/* Corner "select all" handle */
+.table-corner-select {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 16px; height: 16px;
+  border: 1px solid #94a3b8;
+  border-radius: 3px;
+  background: #e0e7ef;
+  color: #475569;
+  font-size: 6px;
+  line-height: 14px;
+  padding: 0;
+  cursor: pointer;
+  z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  transition: background var(--trans);
+  text-align: center;
+}
+.table-corner-select:hover { background: #c3d0e0; }
+
+/* ---- Suggestions Popover ---- */
+.word-suggestions {
+  position: absolute;
+  min-width: 240px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0,0,0,.05), 0 16px 40px rgba(0,0,0,.15);
+  padding: 6px;
+  z-index: 100;
+  animation: popoverIn 0.12s ease-out;
+}
+
+@keyframes popoverIn {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.suggestion-header {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #94a3b8;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 4px 10px 6px;
+}
+
+.suggestion-state {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  padding: 8px 10px;
+}
+
+.suggestion-option {
+  width: 100%;
+  appearance: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #1f2937;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 7px 10px;
+  text-align: left;
+  transition: background var(--trans), border-color var(--trans);
+}
+.suggestion-option:hover,
+.suggestion-option.active {
+  background: var(--word-blue-xlight);
+  border-color: var(--word-blue-light);
+}
+
+.option-index {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  width: 16px;
+  flex-shrink: 0;
+}
+
+.option-text {
+  font-family: 'Noto Serif Devanagari', serif;
+  font-size: 1.1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.option-shortcut {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: #c4c9d0;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ---- Ruler (decorative) ---- */
+.word-ruler {
+  height: 18px;
+  background: #f0f2f5;
+  border-bottom: 1px solid #d1d5db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.ruler-track {
+  width: 794px;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.ruler-mark {
+  position: absolute;
+  bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ruler-tick {
+  width: 1px;
+  background: #9ca3af;
+}
+.ruler-tick.major { height: 8px; }
+.ruler-tick.minor { height: 4px; }
+
+.ruler-number {
+  position: absolute;
+  bottom: 9px;
+  font-size: 0.58rem;
+  color: #9ca3af;
+  transform: translateX(-50%);
+  font-family: 'Inter', sans-serif;
+}
+
+/* ---- File Input Hidden ---- */
+.file-input { display: none; }
+
+/* ---- Divider in ribbon ---- */
+.ribbon-divider {
+  width: 1px;
+  background: #d1d5db;
+  align-self: stretch;
+  margin: 4px 2px;
+}
+
+/* ---- Toggle switch ---- */
+.toggle-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  color: #4b5563;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-wrap input { display: none; }
+.toggle-track {
+  width: 28px; height: 16px;
+  border-radius: 999px;
+  background: #d1d5db;
+  position: relative;
+  transition: background var(--trans);
+  flex-shrink: 0;
+}
+.toggle-wrap input:checked + .toggle-track { background: var(--word-blue-mid); }
+.toggle-thumb {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  transition: transform var(--trans);
+}
+.toggle-wrap input:checked + .toggle-track .toggle-thumb {
+  transform: translateX(12px);
+}
+
+/* ---- Spinner ---- */
+.spin {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+  vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =====================================================
+   TABLE GRID PICKER (MS Word hover grid)
+   ===================================================== */
+.table-grid-picker {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0,0,0,.18);
+  padding: 10px;
+  user-select: none;
+}
+
+.table-picker-popover {
+  position: fixed;
+  z-index: 10000;
+  margin-top: 0;
+}
+
+.tgp-label {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 8px;
+  min-height: 1.2em;
+}
+
+.tgp-grid {
+  display: grid;
+  grid-template-columns: repeat(10, 18px);
+  grid-template-rows: repeat(10, 18px);
+  gap: 2px;
+}
+
+.tgp-cell {
+  width: 18px; height: 18px;
+  border: 1px solid #d1d5db;
+  border-radius: 2px;
+  background: #f9fafb;
+  cursor: pointer;
+  transition: background .1s, border-color .1s;
+}
+
+.tgp-cell.active {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.tgp-cell:hover {
+  border-color: #3b82f6;
+}
+
+/* Ensure ribbon format buttons look correct */
+.fmt-bold-btn   { font-weight: 900; font-size: 0.9rem; }
+.fmt-italic-btn { font-style: italic; font-size: 0.9rem; }
+.fmt-ul-btn     { text-decoration: underline; font-size: 0.9rem; }
+
+/* ---- Nepali script ---- */
+.nepali-script {
+  font-family: 'Noto Serif Devanagari', 'Mangal', serif;
+}
+
+/* ===================================================
+   EXCEL MODE (Sheet)
+   =================================================== */
+.sheet-page {
+  margin: 0 auto;
+  max-width: 1500px;
+  padding: 14px;
+}
+
+.sheet-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--excel-green-dark);
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(90deg, var(--excel-green) 0%, #2d8a56 100%);
+  color: #f4fff7;
+  padding: 10px 14px;
+}
+
+.ribbon-title h1 { margin: 0; font-size: 1.26rem; }
+.ribbon-title p  { margin: 2px 0 0; font-size: 0.9rem; opacity: .9; }
+
+.ribbon-actions { display: flex; gap: 8px; }
+
+.ribbon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #c2cfdc;
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.ribbon-toggle input { accent-color: #1e7a45; }
+
+.language-mode-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid rgba(17, 59, 34, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.language-mode-control button {
+  border: 0;
+  border-radius: 5px;
+  padding: 7px 9px;
+  background: transparent;
+  color: #1c3c2a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.language-mode-control button:hover { background: #e8f3eb; }
+.language-mode-control button.active { background: #113b22; color: #fff; }
+.language-mode-control button:focus-visible { outline: 2px solid #f7d36b; outline-offset: 2px; }
+.language-mode-control.compact button { padding: 6px 8px; font-size: 0.72rem; }
+
+.ribbon-btn {
+  appearance: none;
+  border: 1px solid #b8c8d8;
+  border-radius: 6px;
+  background: #eef5fb;
+  color: #18344f;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 8px 11px;
+  transition: background var(--trans);
+}
+.ribbon-btn:hover    { background: #fff; }
+.ribbon-btn:disabled { cursor: not-allowed; opacity: .6; }
+.ribbon-btn.primary  { border-color: #113b22; background: #113b22; color: #f1fff6; }
+.ribbon-btn.primary:hover { background: #0c2f1b; }
+
+.sheet-info-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #c7d0da;
+  border-top: 0;
+  background: #e9eff6;
+  padding: 9px 12px;
+}
+
+.info-chip {
+  border: 1px solid #cad4df;
+  border-radius: 6px;
+  background: #f9fbfd;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 5px 8px;
+}
+
+.info-message {
+  color: #475569;
+  font-size: 0.83rem;
+  margin-left: auto;
+}
+
+.format-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #c7d0da;
+  border-top: 0;
+  background: #f2f6fb;
+  padding: 8px 12px;
+}
+
+.heading-select-wrap {
+  color: #475569;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.heading-select {
+  border: 1px solid #bcc8d5;
+  border-radius: 6px;
+  background: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 6px 8px;
+}
+
+.format-btn {
+  appearance: none;
+  border: 1px solid #c2cfdc;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  min-width: 34px;
+  padding: 6px 9px;
+  transition: background var(--trans);
+}
+.format-btn:hover  { background: #f6fbff; }
+.format-btn.active { border-color: #8eb6cb; background: #eaf4fb; color: #0f3f5f; }
+
+.sheet-container {
+  border: 1px solid #b9c5d2;
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: #f6f9fc;
+  outline: none;
+  overflow: auto;
+}
+
+.sheet-table { border-collapse: collapse; min-width: 920px; width: 100%; }
+.sheet-table th,
+.sheet-table td { border: 1px solid #d6dde6; }
+
+.corner-header,
+.column-header,
+.row-header {
+  background: #f3f6fa;
+  color: #4c5c6c;
+  font-size: 0.79rem;
+  font-weight: 700;
+  text-align: center;
+  position: relative;
+  overflow: visible;
+}
+
+.corner-header  { min-width: 52px; width: 52px; }
+.column-header  { min-width: 120px; padding: 8px; }
+.row-header     { width: 52px; }
+
+.header-add-btn {
+  appearance: none;
+  border: 1px solid #8fb3c6;
+  border-radius: 50%;
+  background: #fff;
+  color: #0f3f5f;
+  cursor: pointer;
+  font-size: 0.8rem;
+  height: 20px; width: 20px;
+  line-height: 18px;
+  opacity: 0;
+  padding: 0;
+  position: absolute;
+  transition: opacity .15s ease;
+  z-index: 2;
+  pointer-events: auto;
+}
+.column-header:hover .header-add-btn,
+.row-header:hover .header-add-btn { opacity: 1; }
+
+.row-add-btn { right: -10px; top: 50%; transform: translate(50%, -50%); }
+.col-add-btn { bottom: -10px; left: 50%; transform: translate(-50%, 50%); }
+
+.sheet-cell {
+  background: #fff;
+  cursor: text;
+  min-height: 28px;
+  padding: 0;
+  position: relative;
+}
+.sheet-cell.active   { box-shadow: inset 0 0 0 2px rgba(33,115,70,.66); }
+.sheet-cell.selected { background: #eef6ff; }
+.sheet-cell.merged   { background: #f7fbff; }
+
+.cell-text {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.5;
+  min-height: 28px;
+  padding: 5px 8px;
+  white-space: nowrap;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-cell.merged .cell-text {
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.align-left   { text-align: left; }
+.align-center { text-align: center; }
+
+.cell-editor-wrap { position: relative; }
+
+.cell-editor {
+  border: 0;
+  color: #111827;
+  font-family: 'Inter', sans-serif;
+  font-size: 1rem;
+  height: 28px;
+  outline: none;
+  padding: 4px 8px;
+  width: 100%;
+}
+
+/* =====================================================
+   PRINT
+   ===================================================== */
+@media print {
+  @page { size: A4; margin: 25.4mm; }
+
+  html, body { counter-reset: page 1; }
+
+  .word-title-bar,
+  .word-ribbon-tabs,
+  .word-ribbon,
+  .word-ruler,
+  .word-status-bar { display: none !important; }
+
+  .word-page,
+  .word-doc-area {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .word-paper {
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    min-height: auto !important;
+  }
+
+  .word-page-break { display: none !important; }
+  .table-col-resizer,
+  .table-row-resizer,
+  .table-corner-select { display: none !important; }
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+@media (max-width: 900px) {
+  .word-doc-area { padding: 12px 8px; }
+  .word-paper { width: 100%; padding: 48px 32px; }
+  .word-ribbon { flex-wrap: wrap; min-height: auto; }
+  .mode-header h1 { font-size: 2.2rem; }
+  .mode-grid { grid-template-columns: 1fr; gap: 16px; }
+  .sheet-ribbon { flex-direction: column; align-items: stretch; }
+  .ribbon-actions { justify-content: flex-end; }
+}
+
+@media (max-width: 640px) {
+  .word-title-bar { height: 32px; }
+  .sheet-page { padding: 8px; }
+  .mode-card { padding: 24px 20px 20px; }
+  .word-paper { padding: 32px 20px; }
+}
