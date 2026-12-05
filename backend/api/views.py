@@ -897,3 +897,228 @@ def import_excel(request):
     })
 
 
+@api_view(["POST"])
+def export_word(request):
+    cells_payload = request.data.get("cells", [])
+    merges = request.data.get("merges", [])
+
+    # Legacy fallback: flat rows list
+    rows_legacy = request.data.get("rows", [])
+
+    if (not isinstance(cells_payload, list) or not cells_payload) and \
+       (not isinstance(rows_legacy, list) or not rows_legacy):
+        return Response(
+            {"detail": "cells or rows must be a non-empty list."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    normalized_cells = []
+    if isinstance(cells_payload, list) and cells_payload:
+        for cell in cells_payload:
+            if not isinstance(cell, dict):
+                continue
+            try:
+                row_index = int(cell.get("row"))
+                col_index = int(cell.get("col"))
+            except (TypeError, ValueError):
+                continue
+            if row_index < 0 or col_index < 0:
+                continue
+
+            nepali_text = str(cell.get("nepali", cell.get("value", ""))).strip()
+            style = cell.get("style", {})
+            if not isinstance(style, dict):
+                style = {}
+
+            normalized_cells.append({
+                "row": row_index,
+                "col": col_index,
+                "text": nepali_text,
+                "align": style.get("align", "left"),
+                "bold": bool(style.get("bold", False)),
+                "italic": bool(style.get("italic", False)),
+                "underline": bool(style.get("underline", False)),
+                "fontSize": int(style.get("fontSize", 11)),
+                "fontName": style.get("fontName", "Mangal"),
+                "backgroundColor": style.get("backgroundColor"),
+            })
+
+    normalized_rows = []
+    if not normalized_cells and isinstance(rows_legacy, list):
+        for row in rows_legacy:
+            if not isinstance(row, dict):
+                continue
+            nepali_text = str(row.get("nepali", "")).strip()
+            if nepali_text:
+                normalized_rows.append([nepali_text])
+
+    if not normalized_cells and not normalized_rows:
+        return Response(
+            {"detail": "No valid rows were found in request body."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    output = BytesIO()
+    document = Document()
+    _apply_word_page_setup(document)
+    _apply_word_defaults(document)
+
+    if normalized_cells:
+        max_row = max(cell["row"] for cell in normalized_cells)
+        max_col = max(cell["col"] for cell in normalized_cells)
+
+        merge_ranges = []
+        if isinstance(merges, list):
+            for merge in merges:
+                if not isinstance(merge, dict):
+                    continue
+                try:
+                    start_row = int(merge.get("startRow"))
+                    end_row = int(merge.get("endRow"))
+                    start_col = int(merge.get("startCol"))
+                    end_col = int(merge.get("endCol"))
+                except (TypeError, ValueError):
+                    continue
+                if start_row < 0 or start_col < 0 or end_row < start_row or end_col < start_col:
+                    continue
+                merge_ranges.append((start_row, start_col, end_row, end_col))
+                max_row = max(max_row, end_row)
+                max_col = max(max_col, end_col)
+
+        table = document.add_table(rows=max_row + 1, cols=max_col + 1)
+        table.style = "Table Grid"
+
+        covered_set = set()
+        for start_row, start_col, end_row, end_col in merge_ranges:
+            for r in range(start_row, end_row + 1):
+                for c in range(start_col, end_col + 1):
+                    if r != start_row or c != start_col:
+                        covered_set.add((r, c))
+
+        align_map = {
+            "left": WD_ALIGN_PARAGRAPH.LEFT,
+            "center": WD_ALIGN_PARAGRAPH.CENTER,
+            "right": WD_ALIGN_PARAGRAPH.RIGHT,
+        }
+
+        for cell in normalized_cells:
+            row = cell["row"]
+            col = cell["col"]
+            if (row, col) in covered_set:
+                continue
+
+            word_cell = table.cell(row, col)
+            word_cell.text = ""
+            word_cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+
+            paragraph = word_cell.paragraphs[0] if word_cell.paragraphs else word_cell.add_paragraph()
+            paragraph.alignment = align_map.get(cell.get("align"), WD_ALIGN_PARAGRAPH.LEFT)
+
+            if cell["text"]:
+                run = paragraph.add_run(cell["text"])
+                run.bold = cell["bold"]
+                run.italic = cell["italic"]
+                run.underline = cell["underline"]
+                run.font.size = Pt(cell["fontSize"])
+                _set_word_run_font(run, cell["fontName"])
+
+            hex_color = _normalize_hex_color(cell.get("backgroundColor"))
+            if hex_color:
+                _set_word_cell_background(word_cell, hex_color)
+
+        for start_row, start_col, end_row, end_col in merge_ranges:
+            if start_row > max_row or start_col > max_col:
+                continue
+            table.cell(start_row, start_col).merge(table.cell(end_row, end_col))
+    else:
+        table = document.add_table(rows=len(normalized_rows), cols=1)
+        table.style = "Table Grid"
+        for idx, row in enumerate(normalized_rows):
+            table.cell(idx, 0).text = row[0]
+
+    document.save(output)
+    output.seek(0)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"nepali_translations_{timestamp}.docx"
+
+    response = HttpResponse(
+        output.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@api_view(["POST"])
+def export_word_doc(request):
+    html = request.data.get("html", "")
+    font_name = request.data.get("fontName") or None
+    if not isinstance(html, str) or not html.strip():
+        return Response(
+            {"detail": "html must be a non-empty string."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    output = BytesIO()
+    document = _html_to_word_document(html, font_name=font_name)
+    document.save(output)
+    output.seek(0)
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"nepali_translations_{timestamp}.docx"
+
+    response = HttpResponse(
+        output.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@api_view(["POST"])
+def import_word(request):
+    file = request.FILES.get("file")
+    if not file:
+        return Response(
+            {"detail": "file is required."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if not file.name.lower().endswith(".docx"):
+        return Response(
+            {"detail": "Only .docx documents are supported."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    if file.size > 12 * 1024 * 1024:
+        return Response(
+            {"detail": "The document is larger than the 12 MB import limit."},
+            status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+        )
+
+    try:
+        file_bytes = file.read()
+        with ZipFile(BytesIO(file_bytes)) as archive:
+            parts = archive.infolist()
+            part_names = {part.filename for part in parts}
+            if "[Content_Types].xml" not in part_names or "word/document.xml" not in part_names:
+                raise ValueError("Missing DOCX document parts")
+            if len(parts) > 10_000:
+                return Response(
+                    {"detail": "The document contains too many internal files."},
+                    status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                )
+            if sum(part.file_size for part in parts) > 64 * 1024 * 1024:
+                return Response(
+                    {"detail": "The uncompressed document is larger than the 64 MB safety limit."},
+                    status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                )
+        document = Document(BytesIO(file_bytes))
+        html = _word_document_to_html(document)
+    except Exception:
+        return Response(
+            {"detail": "Unable to read Word document. It may be corrupt or in an unsupported format."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    return Response({"html": html}, status=status.HTTP_200_OK)
