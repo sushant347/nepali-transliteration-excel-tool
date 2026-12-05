@@ -1,0 +1,362 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Serif+Devanagari:wght@400;500;600;700&family=Playfair+Display:wght@700;800;900&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================
+   GLOBAL RESET & TOKENS
+   ===================================================== */
+:root {
+  color-scheme: only light;
+
+  /* Word brand */
+  --word-blue:       #2b579a;
+  --word-blue-dark:  #1c3d71;
+  --word-blue-mid:   #3a6abf;
+  --word-blue-light: #dce6f5;
+  --word-blue-xlight:#edf2fb;
+  --word-white:      #ffffff;
+  --word-bg:         #f3f4f6;
+  --word-paper:      #ffffff;
+
+  /* Text */
+  --ink:  #1f2937;
+  --muted:#6b7280;
+  --faint:#9ca3af;
+
+  /* Excel */
+  --excel-green:      #217346;
+  --excel-green-dark: #185c38;
+  --excel-green-light:#e8f5ee;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.08);
+  --shadow-sm: 0 2px 6px rgba(0,0,0,.10);
+  --shadow-md: 0 6px 20px rgba(0,0,0,.12);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,.16);
+  --shadow-xl: 0 32px 80px rgba(0,0,0,.20);
+
+  /* Transitions */
+  --trans: 0.18s ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 14px; }
+
+body {
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: #e8edf3;
+}
+
+/* =====================================================
+   HOME / MODE PICKER — Professional Redesign
+   ===================================================== */
+.mode-select {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(circle at top right, #1e293b, #0f172a);
+}
+
+/* Animated background elements */
+.mode-select::before,
+.mode-select::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  z-index: 0;
+}
+.mode-select::before {
+  width: 50vw; height: 50vw;
+  top: -10vw; right: -5vw;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.15), transparent 70%);
+}
+.mode-select::after {
+  width: 40vw; height: 40vw;
+  bottom: -10vw; left: -5vw;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.1), transparent 70%);
+}
+
+.mode-panel {
+  position: relative;
+  z-index: 10;
+  width: min(1100px, 100%);
+  animation: panelFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes panelFadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- Header block ---- */
+.mode-header {
+  text-align: center;
+  margin-bottom: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mode-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mode-logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+}
+.mode-logo-icon svg { width: 24px; height: 24px; color: #fff; }
+
+.mode-logo-text {
+  font-family: 'Inter', sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+.mode-logo-text span { color: #3b82f6; }
+
+.mode-badge {
+  display: inline-block;
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 14px;
+  border-radius: 100px;
+  margin-bottom: 20px;
+}
+
+.mode-header h1 {
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(2.5rem, 6vw, 4.5rem);
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin-bottom: 20px;
+}
+.mode-header h1 .highlight {
+  color: #3b82f6;
+  position: relative;
+}
+
+.mode-subtitle {
+  font-size: 1.125rem;
+  color: #94a3b8;
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+/* ---- Cards grid ---- */
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 32px;
+}
+
+.mode-card {
+  position: relative;
+  border-radius: 24px;
+  background: #1e293b;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 40px;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.mode-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+.mode-card-glow {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.15), transparent 50%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.mode-card:hover .mode-card-glow { opacity: 1; }
+
+.excel-card .mode-card-glow {
+  background: radial-gradient(circle at 100% 0%, rgba(34, 197, 94, 0.15), transparent 50%);
+}
+
+.mode-card-icon {
+  width: 56px; height: 56px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  color: #3b82f6;
+  margin-bottom: 24px;
+  transition: all 0.4s ease;
+}
+.excel-card .mode-card-icon { color: #22c55e; }
+.mode-card:hover .mode-card-icon {
+  background: #3b82f6;
+  color: #fff;
+  border-color: #3b82f6;
+  transform: scale(1.1);
+}
+.excel-card:hover .mode-card-icon {
+  background: #22c55e;
+  color: #fff;
+  border-color: #22c55e;
+}
+
+.mode-card h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 12px;
+}
+
+.mode-card p {
+  font-size: 1rem;
+  color: #94a3b8;
+  line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.mode-card-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+
+.mode-card-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+  color: #cbd5e1;
+}
+
+.mode-card-features li::before {
+  content: '';
+  width: 6px; height: 6px;
+  background: #3b82f6;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.excel-card .mode-card-features li::before { background: #22c55e; }
+
+.mode-button {
+  width: 100%;
+  padding: 14px 24px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+}
+
+.mode-card:hover .mode-button {
+  background: #3b82f6;
+  border-color: #3b82f6;
+}
+.excel-card:hover .mode-button {
+  background: #22c55e;
+  border-color: #22c55e;
+}
+
+.mode-button svg { width: 18px; height: 18px; transition: transform 0.3s ease; }
+.mode-button:hover svg { transform: translateX(4px); }
+
+/* Footer */
+.mode-footer {
+  text-align: center;
+  margin-top: 80px;
+  padding-top: 32px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.mode-footer p {
+  font-size: 0.875rem;
+  color: #64748b;
+  font-weight: 500;
+}
+.mode-footer-subtitle {
+  font-size: 0.75rem !important;
+  color: #475569 !important;
+  margin-top: 8px;
+}
+
+/* =====================================================
+   WORD EDITOR — MS Word–style Layout
+   ===================================================== */
+
+/* Outer page container */
+.draft-recovery-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.62);
+}
+.draft-recovery-dialog {
+  width: min(420px, 100%);
+  padding: 24px;
+  border: 1px solid #dbe3ed;
+  border-radius: 16px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+.draft-recovery-dialog h2 { margin: 0 0 8px; font-size: 1.2rem; }
+.draft-recovery-dialog p { margin: 0; color: #475569; line-height: 1.5; }
+.draft-recovery-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.draft-recovery-actions button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #172033;
+  font: inherit;
+  cursor: pointer;
+}
+.draft-recovery-actions button:first-child { border-color: #2563eb; background: #2563eb; color: #fff; }
+.word-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: #f0f2f5;
+}
+
