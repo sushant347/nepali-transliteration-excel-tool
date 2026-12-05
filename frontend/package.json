@@ -1,0 +1,60 @@
+{
+  "name": "nepali-translator-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A desktop Nepali transliteration and document editor for Word and Excel workflows.",
+  "author": "लिपिAI",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "app:build": "npm run build && python scripts/generate_icon.py && electron-builder --win"
+  },
+  "dependencies": {
+    "axios": "^1.22.0",
+    "preeti-unicode": "^0.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.3",
+    "jsdom": "^24.1.1",
+    "postcss": "^8.4.41",
+    "tailwindcss": "^3.4.10",
+    "vite": "^5.4.0",
+    "vitest": "^2.1.1"
+  },
+  "build": {
+    "appId": "com.nepalitranslator.app",
+    "productName": "लिपिAI",
+    "win": {
+      "icon": "icon.ico"
+    },
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "main.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/backend_api",
+        "to": "backend_api",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ]
+  }
+}
