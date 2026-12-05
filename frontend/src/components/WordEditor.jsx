@@ -50,6 +50,15 @@ function serializeWordDraft(editor) {
   return clone.innerHTML;
 }
 
+function hasExportableWordContent(serializedHtml) {
+  if (!serializedHtml) return false;
+  const holder = document.createElement("div");
+  holder.innerHTML = serializedHtml;
+  if (holder.querySelector("table, img, hr, .manual-page-break")) return true;
+  const text = (holder.textContent || "").replace(/\u00a0/g, " ").trim();
+  return text.length > 0;
+}
+
 function saveWordDraft(editor, importedFile, fontFamily) {
   const html = serializeWordDraft(editor);
   if (!html.trim()) return;
@@ -208,6 +217,33 @@ function readRomanWordBeforeCaret(root, range) {
     index = (node.textContent || "").length - 1;
   }
   return chars.reverse().join("");
+}
+
+function readEnglishPhraseBeforeCaret(root, range) {
+  const resolved = resolveTextNode(range.startContainer, range.startOffset);
+  if (!resolved?.node) return "";
+  const activeBlock = closestEditableBlock(resolved.node, root);
+  let node = resolved.node;
+  let index = resolved.offset - 1;
+  const chars = [];
+  const allowed = /[A-Za-z0-9'’ ]/;
+  while (node && chars.length < 80) {
+    if (activeBlock && !activeBlock.contains(node)) break;
+    const text = node.textContent || "";
+    for (let i = index; i >= 0; i--) {
+      if (allowed.test(text[i])) {
+        chars.push(text[i]);
+      } else {
+        const raw = chars.reverse().join("").replace(/^\s+/, "");
+        return /[A-Za-z0-9]$/.test(raw) ? raw : "";
+      }
+    }
+    node = getPrevTextNode(root, node);
+    if (!node) break;
+    index = (node.textContent || "").length - 1;
+  }
+  const raw = chars.reverse().join("").replace(/^\s+/, "");
+  return /[A-Za-z0-9]$/.test(raw) ? raw : "";
 }
 
 function deleteCharsBeforeCaret(root, count) {
@@ -542,7 +578,7 @@ function TableGridPicker({ onInsert }) {
 /* =====================================================================
    MAIN COMPONENT
    ===================================================================== */
-function WordEditor() {
+function WordEditor({ onNavigate }) {
   const editorRef     = useRef(null);
   const docAreaRef    = useRef(null);
   const importRef     = useRef(null);
@@ -593,13 +629,14 @@ function WordEditor() {
     setTotalPages(next);
 
     const sel = selOverride || window.getSelection();
+    const edRect = editor.getBoundingClientRect();
+    const scale = editor.offsetWidth > 0 ? (edRect.width / editor.offsetWidth) || 1 : 1;
     let caretTop = 0;
     if (sel && sel.rangeCount > 0) {
       const range = sel.getRangeAt(0).cloneRange(); range.collapse(true);
-      const rect   = range.getBoundingClientRect();
-      const edRect = editor.getBoundingClientRect();
+      const rect   = range.getBoundingClientRect?.();
       caretTop = rect && Number.isFinite(rect.top)
-        ? rect.top - edRect.top + editor.scrollTop
+        ? (rect.top - edRect.top) / scale + editor.scrollTop
         : editor.scrollHeight;
     } else {
       caretTop = editor.scrollHeight;
@@ -608,8 +645,7 @@ function WordEditor() {
     // Find which page the caret is on by counting how many breaks are above it
     let pageIdx = 0;
     for (let i = 0; i < breaks.length; i++) {
-      const bTop = breaks[i].getBoundingClientRect().top
-        - editor.getBoundingClientRect().top
+      const bTop = (breaks[i].getBoundingClientRect().top - edRect.top) / scale
         + editor.scrollTop;
       // The caret is past the BEGINNING of the break div → it's on the next page
       if (caretTop > bTop + A4_MARGIN_PX) pageIdx = i + 1;
@@ -618,7 +654,7 @@ function WordEditor() {
     setCurrentPage(pageIdx + 1);
 
     // word count
-    const rawText = editor.innerText || "";
+    const rawText = (editor.innerText || editor.textContent || "").replace(/\u00a0/g, " ");
     setWordCount(rawText.trim() ? rawText.trim().split(/\s+/).filter(Boolean).length : 0);
   }, []);
 
@@ -637,9 +673,10 @@ function WordEditor() {
       for (const block of blocks) {
         if (!block.parentNode || block.classList?.contains("page-tail")) continue;
         const edRect = editor.getBoundingClientRect();
+        const scale = editor.offsetWidth > 0 ? (edRect.width / editor.offsetWidth) || 1 : 1;
 
         if (block.classList?.contains("word-page-break")) {
-          const blockTop = block.getBoundingClientRect().top - edRect.top;
+          const blockTop = (block.getBoundingClientRect().top - edRect.top) / scale;
           const fillHeight = Math.max(0, pageTop + A4_CONTENT_H - blockTop);
           setPageBreakFill(block, fillHeight);
           pageTop = blockTop + fillHeight + PAGE_BREAK_H;
@@ -647,8 +684,8 @@ function WordEditor() {
         }
 
         let rect = block.getBoundingClientRect();
-        let blockTop = rect.top - edRect.top;
-        let blockBot = rect.bottom - edRect.top;
+        let blockTop = (rect.top - edRect.top) / scale;
+        let blockBot = (rect.bottom - edRect.top) / scale;
         let blockH = blockBot - blockTop;
         let pageBottom = pageTop + A4_CONTENT_H;
 
@@ -665,12 +702,13 @@ function WordEditor() {
         if (insertedCount > 500) break;
 
         const nextEdRect = editor.getBoundingClientRect();
-        const brkTop = brk.getBoundingClientRect().top - nextEdRect.top;
+        const nextScale = editor.offsetWidth > 0 ? (nextEdRect.width / editor.offsetWidth) || 1 : 1;
+        const brkTop = (brk.getBoundingClientRect().top - nextEdRect.top) / nextScale;
         pageTop = brkTop + Math.max(0, pageBottom - blockTop) + PAGE_BREAK_H;
 
         rect = block.getBoundingClientRect();
-        blockTop = rect.top - nextEdRect.top;
-        blockBot = rect.bottom - nextEdRect.top;
+        blockTop = (rect.top - nextEdRect.top) / nextScale;
+        blockBot = (rect.bottom - nextEdRect.top) / nextScale;
         blockH = blockBot - blockTop;
         pageBottom = pageTop + A4_CONTENT_H;
 
@@ -746,6 +784,7 @@ function WordEditor() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (pagingTimerRef.current) clearTimeout(pagingTimerRef.current);
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    window.triggerExport = null;
   }, []);
 
   useEffect(() => {
@@ -854,8 +893,9 @@ function WordEditor() {
     if (!sel || sel.rangeCount === 0) return;
     const range = sel.getRangeAt(0).cloneRange();
     if (!range.collapsed) return;
-    let rect = range.getBoundingClientRect();
-    if ((!rect || rect.width === 0) && range.getClientRects().length > 0) rect = range.getClientRects()[0];
+    let rect = range.getBoundingClientRect?.();
+    const clientRects = range.getClientRects?.();
+    if ((!rect || rect.width === 0) && clientRects && clientRects.length > 0) rect = clientRects[0];
     const wrapRect = docAreaRef.current?.getBoundingClientRect();
     if (!wrapRect || !rect) return;
     setPopover({
@@ -870,10 +910,12 @@ function WordEditor() {
     if (!sel || sel.rangeCount === 0 || !editorRef.current) return null;
     const range = sel.getRangeAt(0);
     if (!range.collapsed) return null;
-    const query = readRomanWordBeforeCaret(editorRef.current, range);
+    const query = inputMode === "translate"
+      ? readEnglishPhraseBeforeCaret(editorRef.current, range)
+      : readRomanWordBeforeCaret(editorRef.current, range);
     if (!query || !isRomanQuery(query)) return null;
     return { query };
-  }, []);
+  }, [inputMode]);
 
   const applySuggestion = useCallback((value) => {
     const ctx = queryCtxRef.current;
@@ -886,10 +928,18 @@ function WordEditor() {
     range.insertNode(textNode);
     const next = document.createRange(); next.setStartAfter(textNode); next.collapse(true);
     sel.removeAllRanges(); sel.addRange(next);
+    window.isAppDirty = true;
+    updatePageState();
+    scheduleRepaginate();
+    if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
+    draftTimerRef.current = setTimeout(() => {
+      if (pendingDraftRef.current) return;
+      try { saveWordDraft(editorRef.current, importedFile, fontFamily); } catch { /* ignore */ }
+    }, 300);
     clearSuggestions();
     setNotice("Suggestion applied ✓");
     editorRef.current?.focus();
-  }, [clearSuggestions]);
+  }, [clearSuggestions, fontFamily, importedFile, scheduleRepaginate, updatePageState]);
 
   /* ===================================================================
      FORMAT HELPERS
@@ -1082,8 +1132,8 @@ function WordEditor() {
   const handleExport = useCallback(async () => {
     if (exporting) return false;
     repaginateToA4(); updatePageState();
-    const rawHtml = editorRef.current?.innerHTML || "";
-    if (!rawHtml.trim()) { setNotice("Add content before exporting."); return false; }
+    const rawHtml = serializeWordDraft(editorRef.current);
+    if (!hasExportableWordContent(rawHtml)) { setNotice("Add content before exporting."); return false; }
     setExporting(true);
     try {
       let html = rawHtml; let fontName = "";
@@ -1137,7 +1187,7 @@ function WordEditor() {
         scheduleRepaginate(80);
         setCurrentPage(1);
         setTotalPages(Math.max(1, editorRef.current.querySelectorAll(".word-page-break").length + 1));
-        setWordCount(0);
+        updatePageState();
         window.isAppDirty = true;
         pendingDraftRef.current = false;
         try { saveWordDraft(editorRef.current, file.name || "", fontFamily); } catch { /* Editing remains available if local storage is full. */ }
@@ -1181,6 +1231,7 @@ function WordEditor() {
     // Ctrl shortcuts
     if (event.ctrlKey || event.metaKey) {
       switch (event.key.toLowerCase()) {
+        case "s": event.preventDefault(); handleExport(); return;
         case "b": event.preventDefault(); handleFormat("bold"); return;
         case "i": event.preventDefault(); handleFormat("italic"); return;
         case "u": event.preventDefault(); handleFormat("underline"); return;
@@ -1247,7 +1298,7 @@ function WordEditor() {
         decorateTables(); placeCaretAtStart(newRow.cells[0]); setNotice("New row added.");
       }
     }
-  }, [suggestions, activeIdx, applySuggestion, clearSuggestions, handleFormat, handleClipboard, handleHistory, decorateTables]);
+  }, [suggestions, activeIdx, applySuggestion, clearSuggestions, handleExport, handleFormat, handleClipboard, handleHistory, decorateTables]);
 
   /* ===================================================================
      INPUT HANDLER
@@ -1477,6 +1528,7 @@ function WordEditor() {
             box-shadow: none !important;
             min-height: auto !important;
             font-size: 11pt !important;
+            transform: none !important;
             /* Remove the screen page-gap background; print uses break-before:page */
             background-image: none !important;
           }
@@ -1510,6 +1562,16 @@ function WordEditor() {
         <div className="word-title-name">
           {importedFile || "Document1"} — लिपि AI Word
         </div>
+        {onNavigate && (
+          <div className="word-title-actions">
+            <button type="button" onClick={() => onNavigate("")} title="Return to studio home">
+              ← Studio
+            </button>
+            <button type="button" onClick={() => onNavigate("excel")} title="Switch to Data Sheets">
+              Data Sheets
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ==============================================================
@@ -1845,6 +1907,9 @@ function WordEditor() {
           style={{
             fontFamily,
             "--page-content-h": `${A4_CONTENT_H}px`,
+            transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
+            transformOrigin: "top center",
+            marginBottom: zoom > 100 ? `${Math.round(A4_HEIGHT_PX * (zoom / 100 - 1))}px` : undefined,
           }}
         />
 
