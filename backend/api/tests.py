@@ -342,3 +342,52 @@ class TranslationApiTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
         self.assertIn("12 MB", response.data["detail"])
+
+    def test_cors_allows_electron_file_origin_and_exposes_content_disposition(self):
+        preflight = self.client.options(
+            "/api/export-excel/",
+            HTTP_ORIGIN="null",
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS="content-type",
+        )
+        self.assertEqual(preflight.status_code, status.HTTP_200_OK)
+        self.assertEqual(preflight.headers.get("Access-Control-Allow-Origin"), "null")
+
+        exported = self.client.post(
+            "/api/export-excel/",
+            {"cells": [{"row": 0, "col": 0, "nepali": "नमस्ते"}]},
+            format="json",
+            HTTP_ORIGIN="null",
+        )
+        self.assertEqual(exported.status_code, status.HTTP_200_OK)
+        self.assertEqual(exported.headers.get("Access-Control-Allow-Origin"), "null")
+        self.assertIn(
+            "Content-Disposition",
+            exported.headers.get("Access-Control-Expose-Headers", ""),
+        )
+
+    def test_docx_round_trip_preserves_strike_font_size_and_cell_background(self):
+        html = (
+            '<p><span style="font-size: 18pt; font-family: Georgia;"><s>रद्द</s> शीर्षक</span></p>'
+            '<table><tr><td style="background-color: #ffff00;"><p>रंगीन कोष</p></td></tr></table>'
+        )
+        exported = self.client.post("/api/export-word-doc/", {"html": html}, format="json")
+        self.assertEqual(exported.status_code, status.HTTP_200_OK)
+
+        upload = SimpleUploadedFile(
+            "styled-doc.docx",
+            exported.content,
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+        imported = self.client.post("/api/import-word/", {"file": upload}, format="multipart")
+        self.assertEqual(imported.status_code, status.HTTP_200_OK)
+
+        parsed = BeautifulSoup(imported.data["html"], "html.parser")
+        self.assertIsNotNone(parsed.find("s"))
+        self.assertEqual(parsed.find("s").get_text(), "रद्द")
+        self.assertIn("font-size: 18.0pt", imported.data["html"])
+        self.assertIn("font-family: Georgia", imported.data["html"])
+        td = parsed.select_one("table td")
+        self.assertIsNotNone(td)
+        self.assertIn("background-color:#ffff00", td.get("style", ""))
+
