@@ -74,6 +74,21 @@ npm run dev
 
 Open the Vite URL printed by the frontend command. The Electron shell is intended for the Windows installer; run it after building the frontend and backend artifacts.
 
+## Verification status
+
+| Check | Result |
+| --- | --- |
+| Backend API tests (`manage.py test api`) | 24 passing |
+| Frontend tests (Vitest, jsdom) | 35 passing |
+| Production dependency audit | clean |
+| Packaged app smoke test (Windows) | backend starts, window opens, a second launch exits cleanly |
+
+Not yet covered: automated end-to-end UI tests inside Electron, accessibility audits, and clean-account installer testing. CI (`.github/workflows/ci.yml`) runs both test suites and the production build on every push.
+
+## Security notes
+
+The API binds to `127.0.0.1:8000` only. CORS allows the Electron `file://` origin (`null`) and the Vite dev ports so the packaged renderer can call the local API; do not expose the backend on a public interface. Make sure no other program is using port 8000 before launching.
+
 ## Tests and checks
 
 ```powershell

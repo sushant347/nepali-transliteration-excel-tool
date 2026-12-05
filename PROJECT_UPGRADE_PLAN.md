@@ -104,6 +104,13 @@ Definition of done: the main workflows are usable without a mouse, common DOCX f
 
 Definition of done: a fresh clone follows the documented build steps, the installer works on a clean Windows account, and the README provides clear evidence and limitations suitable for a CV reviewer.
 
+## Latest status (supersedes earlier counts above)
+
+- Backend: 24 tests passing. Frontend: 35 tests passing across API, spreadsheet helpers, Word editor, and spreadsheet components.
+- Spreadsheet pure helpers now live in `frontend/src/utils/sheetHelpers.js` with unit tests; `Translator.jsx` is smaller. `WordEditor.jsx` and `views.py` are still candidates for splitting.
+- GitHub Actions CI added. Packaged-app smoke test confirmed: backend starts, window opens, second instance exits.
+- Still open: Electron end-to-end UI tests, accessibility audit, clean-account install test, ESLint/Prettier, configurable backend port, 24 dev-dependency advisories, fluent-speaker lexicon review.
+
 ## Handoff commands
 
 From the project root on Windows:
