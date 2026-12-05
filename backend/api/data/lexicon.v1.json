@@ -1,0 +1,1345 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "name": "Lipi AI Nepali starter lexicon",
+    "language_pair": "English / Roman Nepali to Nepali Unicode",
+    "source": "Project-maintained mappings; no external corpus is included.",
+    "review_status": "Needs review by a fluent Nepali speaker before broad release.",
+    "notes": [
+      "romanized_words originates in the project override list; duplicate keys were collapsed using the original last-entry-wins behavior.",
+      "The conflicting romanized entries green and white retain their phonetic forms; their meanings are in english_words.",
+      "English entries are a small starter vocabulary, not a general-purpose translation model.",
+      "The common English word list includes the project’s existing basic vocabulary, with semantic Nepali meanings preferred over loanword spellings.",
+      "Some English spellings also have phonetic-only Roman mode entries (for example school → स्कूल); English mode uses the separate semantic mapping (school → विद्यालय)."
+    ]
+  },
+  "romanized_words": {
+    "namaste": [
+      "नमस्ते"
+    ],
+    "sushant": [
+      "सुशान्त"
+    ],
+    "apple": [
+      "स्याउ"
+    ],
+    "banshi": [
+      "बन्सी"
+    ],
+    "bansha": [
+      "बंश"
+    ],
+    "suryabansh": [
+      "सूर्यबंश"
+    ],
+    "suryabanshi": [
+      "सूर्यवंशी"
+    ],
+    "ktm": [
+      "काठमाडौं"
+    ],
+    "dhanyabad": [
+      "धन्यवाद"
+    ],
+    "sanchai": [
+      "सन्चै",
+      "साँचै"
+    ],
+    "mero": [
+      "मेरो"
+    ],
+    "naam": [
+      "नाम"
+    ],
+    "ho": [
+      "हो"
+    ],
+    "butwal": [
+      "बुटवल"
+    ],
+    "no.": [
+      "नं.",
+      "नम्बर"
+    ],
+    "num.": [
+      "नं.",
+      "नम्बर"
+    ],
+    "nam.": [
+      "नं."
+    ],
+    "rs.": [
+      "रु."
+    ],
+    "dr.": [
+      "डा."
+    ],
+    "prof.": [
+      "प्रो."
+    ],
+    "mr.": [
+      "श्री"
+    ],
+    "mrs.": [
+      "श्रीमती"
+    ],
+    "ms.": [
+      "सुश्री"
+    ],
+    "eng.": [
+      "इन्जि."
+    ],
+    "kathmandu": [
+      "काठमाडौं"
+    ],
+    "sankalan": [
+      "संकलन"
+    ],
+    "samaj": [
+      "समाज"
+    ],
+    "arghakhanchi": [
+      "अर्घाखाँची"
+    ],
+    "san": [
+      "सं"
+    ],
+    "sang": [
+      "संग"
+    ],
+    "sangh": [
+      "संघ"
+    ],
+    "sanstha": [
+      "संस्था"
+    ],
+    "sansar": [
+      "संसार"
+    ],
+    "sambandha": [
+      "सम्बन्ध"
+    ],
+    "samiti": [
+      "समिति"
+    ],
+    "samuha": [
+      "समूह"
+    ],
+    "sanchalan": [
+      "सञ्चालन"
+    ],
+    "sambodhan": [
+      "सम्बोधन"
+    ],
+    "sansad": [
+      "संसद"
+    ],
+    "sankhya": [
+      "संख्या"
+    ],
+    "sangit": [
+      "संगीत"
+    ],
+    "samman": [
+      "सम्मान"
+    ],
+    "sambav": [
+      "सम्भव"
+    ],
+    "samparka": [
+      "सम्पर्क"
+    ],
+    "sampatti": [
+      "सम्पत्ति"
+    ],
+    "samjhauta": [
+      "सम्झौता"
+    ],
+    "aakash": [
+      "आकाश"
+    ],
+    "aayush": [
+      "आयुष"
+    ],
+    "abhaya": [
+      "अभय"
+    ],
+    "abhishek": [
+      "अभिषेक"
+    ],
+    "aditi": [
+      "अदिति"
+    ],
+    "amrita": [
+      "अमृता"
+    ],
+    "anil": [
+      "अनिल"
+    ],
+    "anjali": [
+      "अञ्जली"
+    ],
+    "ankit": [
+      "अंकित"
+    ],
+    "anusha": [
+      "अनुषा"
+    ],
+    "arjun": [
+      "अर्जुन"
+    ],
+    "ashish": [
+      "आशीष"
+    ],
+    "asmita": [
+      "अस्मिता"
+    ],
+    "ayusha": [
+      "आयुषा"
+    ],
+    "balaram": [
+      "बलराम"
+    ],
+    "bandana": [
+      "बन्दना"
+    ],
+    "basanta": [
+      "वसन्त"
+    ],
+    "bhairab": [
+      "भैरव"
+    ],
+    "bharat": [
+      "भरत"
+    ],
+    "bhawana": [
+      "भावना"
+    ],
+    "bhim": [
+      "भीम"
+    ],
+    "bibek": [
+      "विवेक"
+    ],
+    "bidhya": [
+      "विद्या"
+    ],
+    "bikas": [
+      "विकास"
+    ],
+    "bimal": [
+      "विमल"
+    ],
+    "bindu": [
+      "विन्दु"
+    ],
+    "binita": [
+      "विनीता"
+    ],
+    "binod": [
+      "विनोद"
+    ],
+    "bipin": [
+      "विपिन"
+    ],
+    "bishal": [
+      "विशाल"
+    ],
+    "bishnu": [
+      "विष्णु"
+    ],
+    "buddha": [
+      "बुद्ध"
+    ],
+    "chakra": [
+      "चक्र"
+    ],
+    "chandra": [
+      "चन्द्र"
+    ],
+    "dambar": [
+      "डम्बर"
+    ],
+    "deepa": [
+      "दीपा"
+    ],
+    "deepak": [
+      "दीपक"
+    ],
+    "dev": [
+      "देव"
+    ],
+    "devendra": [
+      "देवेन्द्र"
+    ],
+    "dhan": [
+      "धन"
+    ],
+    "dharma": [
+      "धर्म"
+    ],
+    "dhirendra": [
+      "धीरेन्द्र"
+    ],
+    "diksha": [
+      "दीक्षा"
+    ],
+    "dinesh": [
+      "दिनेश"
+    ],
+    "dipendra": [
+      "दीपेन्द्र"
+    ],
+    "diya": [
+      "दिया"
+    ],
+    "durga": [
+      "दुर्गा"
+    ],
+    "elisha": [
+      "एलिसा"
+    ],
+    "ganga": [
+      "गंगा"
+    ],
+    "gaurav": [
+      "गौरव"
+    ],
+    "gautam": [
+      "गौतम"
+    ],
+    "geeta": [
+      "गीता"
+    ],
+    "girish": [
+      "गिरीश"
+    ],
+    "gopal": [
+      "गोपाल"
+    ],
+    "govinda": [
+      "गोविन्द"
+    ],
+    "gyan": [
+      "ज्ञान"
+    ],
+    "hari": [
+      "हरि"
+    ],
+    "hemant": [
+      "हेमन्त"
+    ],
+    "himal": [
+      "हिमाल"
+    ],
+    "hira": [
+      "हिरा"
+    ],
+    "ishwor": [
+      "ईश्वर"
+    ],
+    "jagat": [
+      "जगत"
+    ],
+    "janak": [
+      "जनक"
+    ],
+    "jaya": [
+      "जया"
+    ],
+    "jeevan": [
+      "जीवन"
+    ],
+    "jharna": [
+      "झरना"
+    ],
+    "jitendra": [
+      "जितेन्द्र"
+    ],
+    "kabita": [
+      "कविता"
+    ],
+    "kailash": [
+      "कैलाश"
+    ],
+    "kalpana": [
+      "कल्पना"
+    ],
+    "kalyan": [
+      "कल्याण"
+    ],
+    "kamal": [
+      "कमल"
+    ],
+    "kamana": [
+      "कामना"
+    ],
+    "kanchan": [
+      "कञ्चन"
+    ],
+    "kapil": [
+      "कपिल"
+    ],
+    "karishma": [
+      "करिश्मा"
+    ],
+    "kedar": [
+      "केदार"
+    ],
+    "keshav": [
+      "केशव"
+    ],
+    "kiran": [
+      "किरण"
+    ],
+    "kishor": [
+      "किशोर"
+    ],
+    "kopila": [
+      "कोपिला"
+    ],
+    "krishna": [
+      "कृष्ण"
+    ],
+    "kriti": [
+      "कृति"
+    ],
+    "kumar": [
+      "कुमार"
+    ],
+    "kumari": [
+      "कुमारी"
+    ],
+    "kushal": [
+      "कुशल"
+    ],
+    "kusum": [
+      "कुसुम"
+    ],
+    "lachhuman": [
+      "लछुमन"
+    ],
+    "lakpa": [
+      "लाक्पा"
+    ],
+    "laxman": [
+      "लक्ष्मण"
+    ],
+    "laxmi": [
+      "लक्ष्मी"
+    ],
+    "lila": [
+      "लीला"
+    ],
+    "lokesh": [
+      "लोकेश"
+    ],
+    "madan": [
+      "मदन"
+    ],
+    "madhav": [
+      "माधव"
+    ],
+    "mahesh": [
+      "महेश"
+    ],
+    "mahima": [
+      "महिमा"
+    ],
+    "mamata": [
+      "ममता"
+    ],
+    "manish": [
+      "मनिष"
+    ],
+    "manisha": [
+      "मनिषा"
+    ],
+    "manoj": [
+      "मनोज"
+    ],
+    "maya": [
+      "माया"
+    ],
+    "milan": [
+      "मिलन"
+    ],
+    "mina": [
+      "मीना"
+    ],
+    "mira": [
+      "मीरा"
+    ],
+    "mohan": [
+      "मोहन"
+    ],
+    "mukesh": [
+      "मुकेश"
+    ],
+    "muna": [
+      "मुना"
+    ],
+    "nabin": [
+      "नवीन"
+    ],
+    "namrata": [
+      "नम्रता"
+    ],
+    "narayan": [
+      "नारायण"
+    ],
+    "narendra": [
+      "नरेन्द्र"
+    ],
+    "naresh": [
+      "नरेश"
+    ],
+    "nawaraj": [
+      "नवराज"
+    ],
+    "nima": [
+      "निमा"
+    ],
+    "niraj": [
+      "निरज"
+    ],
+    "nirmal": [
+      "निर्मल"
+    ],
+    "nirmala": [
+      "निर्मला"
+    ],
+    "nisha": [
+      "निशा"
+    ],
+    "nita": [
+      "नीता"
+    ],
+    "nitesh": [
+      "नितेश"
+    ],
+    "om": [
+      "ओम"
+    ],
+    "pabitra": [
+      "पवित्रा"
+    ],
+    "padma": [
+      "पद्मा"
+    ],
+    "paras": [
+      "पारस"
+    ],
+    "parbati": [
+      "पार्वती"
+    ],
+    "pasang": [
+      "पासाङ"
+    ],
+    "pawan": [
+      "पवन"
+    ],
+    "pemba": [
+      "पेम्बा"
+    ],
+    "pooja": [
+      "पूजा"
+    ],
+    "prabhat": [
+      "प्रभात"
+    ],
+    "prabhu": [
+      "प्रभु"
+    ],
+    "prabin": [
+      "प्रबिन"
+    ],
+    "pradeep": [
+      "प्रदीप"
+    ],
+    "prakash": [
+      "प्रकाश"
+    ],
+    "pramod": [
+      "प्रमोद"
+    ],
+    "prashant": [
+      "प्रशान्त"
+    ],
+    "pratima": [
+      "प्रतिमा"
+    ],
+    "pravin": [
+      "प्रविण"
+    ],
+    "prem": [
+      "प्रेम"
+    ],
+    "priti": [
+      "प्रिती"
+    ],
+    "priyanka": [
+      "प्रियंका"
+    ],
+    "pujan": [
+      "पुजन"
+    ],
+    "purna": [
+      "पूर्ण"
+    ],
+    "pushpa": [
+      "पुष्पा"
+    ],
+    "rabindra": [
+      "रवीन्द्र"
+    ],
+    "rachana": [
+      "रचना"
+    ],
+    "radha": [
+      "राधा"
+    ],
+    "rahul": [
+      "राहुल"
+    ],
+    "raj": [
+      "राज"
+    ],
+    "rajan": [
+      "राजन"
+    ],
+    "rajendra": [
+      "राजेन्द्र"
+    ],
+    "rajesh": [
+      "राजेश"
+    ],
+    "raju": [
+      "राजु"
+    ],
+    "ram": [
+      "राम"
+    ],
+    "ramesh": [
+      "रमेश"
+    ],
+    "ranjita": [
+      "रञ्जिता"
+    ],
+    "rashmi": [
+      "रश्मि"
+    ],
+    "ravi": [
+      "रवि"
+    ],
+    "rekha": [
+      "रेखा"
+    ],
+    "resham": [
+      "रेशम"
+    ],
+    "rina": [
+      "रीना"
+    ],
+    "rita": [
+      "रीता"
+    ],
+    "rohan": [
+      "रोहन"
+    ],
+    "roshan": [
+      "रोशन"
+    ],
+    "roshni": [
+      "रोशनी"
+    ],
+    "rupa": [
+      "रुपा"
+    ],
+    "sabina": [
+      "सबिना"
+    ],
+    "sabita": [
+      "सबिता"
+    ],
+    "sachyam": [
+      "सक्षम"
+    ],
+    "sagar": [
+      "सागर"
+    ],
+    "sajana": [
+      "सजना"
+    ],
+    "salina": [
+      "सलिना"
+    ],
+    "samikshya": [
+      "समीक्षा"
+    ],
+    "samir": [
+      "समीर"
+    ],
+    "sandeep": [
+      "सन्दीप"
+    ],
+    "sangita": [
+      "संगीता"
+    ],
+    "sanjay": [
+      "सञ्जय"
+    ],
+    "sanjeev": [
+      "सञ्जीव"
+    ],
+    "santosh": [
+      "सन्तोष"
+    ],
+    "saraswati": [
+      "सरस्वती"
+    ],
+    "sarita": [
+      "सरिता"
+    ],
+    "saroj": [
+      "सरोज"
+    ],
+    "sharmila": [
+      "शर्मिला"
+    ],
+    "shiva": [
+      "शिव"
+    ],
+    "shova": [
+      "शोभा"
+    ],
+    "shree": [
+      "श्री"
+    ],
+    "shrijana": [
+      "सिर्जना"
+    ],
+    "shyam": [
+      "श्याम"
+    ],
+    "siddharth": [
+      "सिद्धार्थ"
+    ],
+    "sita": [
+      "सीता"
+    ],
+    "subash": [
+      "सुवास"
+    ],
+    "subarna": [
+      "सुवर्णा"
+    ],
+    "sudhir": [
+      "सुधीर"
+    ],
+    "sujan": [
+      "सुजन"
+    ],
+    "sujata": [
+      "सुजाता"
+    ],
+    "suman": [
+      "सुमन"
+    ],
+    "sunil": [
+      "सुनिल"
+    ],
+    "sunita": [
+      "सुनिता"
+    ],
+    "suraj": [
+      "सुरज"
+    ],
+    "suresh": [
+      "सुरेश"
+    ],
+    "surya": [
+      "सूर्य"
+    ],
+    "sushila": [
+      "सुशीला"
+    ],
+    "sushma": [
+      "सुषमा"
+    ],
+    "suyash": [
+      "सुयश"
+    ],
+    "swastika": [
+      "स्वस्तिका"
+    ],
+    "tara": [
+      "तारा"
+    ],
+    "tej": [
+      "तेज"
+    ],
+    "tika": [
+      "टिका"
+    ],
+    "tulasi": [
+      "तुलसी"
+    ],
+    "udaya": [
+      "उदय"
+    ],
+    "uddhav": [
+      "उद्धव"
+    ],
+    "uma": [
+      "उमा"
+    ],
+    "umesh": [
+      "उमेश"
+    ],
+    "upendra": [
+      "उपेन्द्र"
+    ],
+    "urmila": [
+      "उर्मिला"
+    ],
+    "usha": [
+      "उषा"
+    ],
+    "uttam": [
+      "उत्तम"
+    ],
+    "yamuna": [
+      "यमुना"
+    ],
+    "yogesh": [
+      "योगेश"
+    ],
+    "yubaraj": [
+      "युवराज"
+    ],
+    "aaron": [
+      "आरोन"
+    ],
+    "adam": [
+      "आदम"
+    ],
+    "alan": [
+      "एलन"
+    ],
+    "albert": [
+      "अल्बर्ट"
+    ],
+    "alex": [
+      "एलेक्स"
+    ],
+    "alice": [
+      "एलिस"
+    ],
+    "amanda": [
+      "अमान्डा"
+    ],
+    "amy": [
+      "एमी"
+    ],
+    "andrew": [
+      "एन्ड्रयु"
+    ],
+    "anna": [
+      "अन्ना"
+    ],
+    "anthony": [
+      "एन्थोनी"
+    ],
+    "arthur": [
+      "आर्थर"
+    ],
+    "ashley": [
+      "एस्ले"
+    ],
+    "benjamin": [
+      "बेन्जामिन"
+    ],
+    "brian": [
+      "ब्रायन"
+    ],
+    "carl": [
+      "कार्ल"
+    ],
+    "charles": [
+      "चार्ल्स"
+    ],
+    "charlotte": [
+      "शार्लोट"
+    ],
+    "chloe": [
+      "क्लोई"
+    ],
+    "christian": [
+      "क्रिश्चियन"
+    ],
+    "christopher": [
+      "क्रिस्टोफर"
+    ],
+    "daniel": [
+      "ड्यानियल"
+    ],
+    "david": [
+      "डेभिड"
+    ],
+    "diana": [
+      "डायना"
+    ],
+    "donald": [
+      "डोनाल्ड"
+    ],
+    "dorothy": [
+      "डोरोथी"
+    ],
+    "edgar": [
+      "एडगर"
+    ],
+    "edward": [
+      "एडवर्ड"
+    ],
+    "elizabeth": [
+      "एलिजाबेथ"
+    ],
+    "emily": [
+      "एमिली"
+    ],
+    "emma": [
+      "एम्मा"
+    ],
+    "eric": [
+      "एरिक"
+    ],
+    "ethan": [
+      "इथान"
+    ],
+    "frank": [
+      "फ्र्याङ्क"
+    ],
+    "gary": [
+      "ग्यारी"
+    ],
+    "george": [
+      "जर्ज"
+    ],
+    "grace": [
+      "ग्रेस"
+    ],
+    "hannah": [
+      "हान्ना"
+    ],
+    "harry": [
+      "ह्यारी"
+    ],
+    "helen": [
+      "हेलेन"
+    ],
+    "henry": [
+      "हेनरी"
+    ],
+    "isaac": [
+      "आइज्याक"
+    ],
+    "isabella": [
+      "इसाबेला"
+    ],
+    "jack": [
+      "ज्याक"
+    ],
+    "jacob": [
+      "ज्याकब"
+    ],
+    "james": [
+      "जेम्स"
+    ],
+    "jason": [
+      "जेसन"
+    ],
+    "jennifer": [
+      "जेनिफर"
+    ],
+    "jessica": [
+      "जेसिका"
+    ],
+    "john": [
+      "जोन"
+    ],
+    "joseph": [
+      "जोसेफ"
+    ],
+    "joshua": [
+      "जोशुआ"
+    ],
+    "julia": [
+      "जुलिया"
+    ],
+    "justin": [
+      "जस्टिन"
+    ],
+    "karen": [
+      "कारेन"
+    ],
+    "kelly": [
+      "केली"
+    ],
+    "kevin": [
+      "केभिन"
+    ],
+    "laura": [
+      "लौरा"
+    ],
+    "leo": [
+      "लियो"
+    ],
+    "liam": [
+      "लियाम"
+    ],
+    "linda": [
+      "लिन्डा"
+    ],
+    "lisa": [
+      "लिसा"
+    ],
+    "logan": [
+      "लोगान"
+    ],
+    "lucas": [
+      "लुकास"
+    ],
+    "lucy": [
+      "लुसी"
+    ],
+    "luke": [
+      "ल्युक"
+    ],
+    "margaret": [
+      "मार्गरेट"
+    ],
+    "maria": [
+      "मारिया"
+    ],
+    "mark": [
+      "मार्क"
+    ],
+    "martin": [
+      "मार्टिन"
+    ],
+    "mary": [
+      "मेरी"
+    ],
+    "mason": [
+      "मेसन"
+    ],
+    "matthew": [
+      "म्याथ्यु"
+    ],
+    "megan": [
+      "मेगन"
+    ],
+    "michael": [
+      "माइकल"
+    ],
+    "michelle": [
+      "मिसेल"
+    ],
+    "nancy": [
+      "न्यान्सी"
+    ],
+    "nathan": [
+      "नाथन"
+    ],
+    "nicholas": [
+      "निकोलस"
+    ],
+    "noah": [
+      "नोआ"
+    ],
+    "oliver": [
+      "ओलिभर"
+    ],
+    "olivia": [
+      "ओलिभिया"
+    ],
+    "oscar": [
+      "ओस्कर"
+    ],
+    "pamela": [
+      "पामेला"
+    ],
+    "patrick": [
+      "प्याट्रिक"
+    ],
+    "paul": [
+      "पल"
+    ],
+    "peter": [
+      "पिटर"
+    ],
+    "philip": [
+      "फिलिप"
+    ],
+    "rachel": [
+      "राचेल"
+    ],
+    "ralph": [
+      "राल्फ"
+    ],
+    "raymond": [
+      "रेमन्ड"
+    ],
+    "rebecca": [
+      "रेबेका"
+    ],
+    "richard": [
+      "रिचर्ड"
+    ],
+    "robert": [
+      "रोबर्ट"
+    ],
+    "roger": [
+      "रोजर"
+    ],
+    "rose": [
+      "रोज"
+    ],
+    "roy": [
+      "रोय"
+    ],
+    "ryan": [
+      "रायन"
+    ],
+    "samantha": [
+      "सामन्था"
+    ],
+    "samuel": [
+      "स्यामुएल"
+    ],
+    "sarah": [
+      "सारा"
+    ],
+    "scott": [
+      "स्कट"
+    ],
+    "sean": [
+      "शन"
+    ],
+    "simon": [
+      "साइमन"
+    ],
+    "sophia": [
+      "सोफिया"
+    ],
+    "stephen": [
+      "स्टिफन"
+    ],
+    "steven": [
+      "स्टिभन"
+    ],
+    "susan": [
+      "सुसान"
+    ],
+    "taylor": [
+      "टेलर"
+    ],
+    "thomas": [
+      "थोमस"
+    ],
+    "timothy": [
+      "तिमोथी"
+    ],
+    "tyler": [
+      "टायलर"
+    ],
+    "victoria": [
+      "भिक्टोरिया"
+    ],
+    "walter": [
+      "वाल्टर"
+    ],
+    "william": [
+      "विलियम"
+    ],
+    "wyatt": [
+      "वाइट"
+    ],
+    "zachary": [
+      "जाचरी"
+    ],
+    "zoe": [
+      "जोई"
+    ],
+    "banana": [
+      "केरा"
+    ],
+    "orange": [
+      "सुन्तला"
+    ],
+    "mango": [
+      "अँप"
+    ],
+    "bread": [
+      "पाउरोटी"
+    ],
+    "milk": [
+      "दूध"
+    ],
+    "tea": [
+      "चिया"
+    ],
+    "coffee": [
+      "कफी"
+    ],
+    "sugar": [
+      "चिनी"
+    ],
+    "salt": [
+      "नुन"
+    ],
+    "rice": [
+      "भात",
+      "चामल"
+    ],
+    "meat": [
+      "मासु"
+    ],
+    "fish": [
+      "माछा"
+    ],
+    "egg": [
+      "अण्डा"
+    ],
+    "pen": [
+      "कलम"
+    ],
+    "pencil": [
+      "पेन्सिल"
+    ],
+    "paper": [
+      "कागज"
+    ],
+    "chair": [
+      "कुर्सी"
+    ],
+    "table": [
+      "टेबल"
+    ],
+    "bed": [
+      "खाट"
+    ],
+    "door": [
+      "ढोका"
+    ],
+    "window": [
+      "झ्याल"
+    ],
+    "car": [
+      "कार"
+    ],
+    "bike": [
+      "बाइक"
+    ],
+    "bus": [
+      "बस"
+    ],
+    "plane": [
+      "प्लेन"
+    ],
+    "train": [
+      "ट्रेन"
+    ],
+    "doctor": [
+      "डाक्टर"
+    ],
+    "nurse": [
+      "नर्स"
+    ],
+    "police": [
+      "प्रहरी"
+    ],
+    "driver": [
+      "ड्राइभर"
+    ],
+    "farmer": [
+      "किसान"
+    ],
+    "acharya": [
+      "आचार्य"
+    ],
+    "adhikari": [
+      "अधिकारी"
+    ],
+    "ale": [
+      "आले"
+    ],
+    "amatya": [
+      "अमात्य"
+    ],
+    "aryal": [
+      "अर्याल"
+    ],
+    "badu": [
+      "बडु"
+    ],
+    "baniya": [
+      "बानियाँ"
+    ],
+    "baral": [
+      "बराल"
+    ],
+    "basnet": [
+      "बस्नेत"
+    ],
+    "bastola": [
+      "बास्तोला"
+    ],
+    "bhandari": [
+      "भण्डारी"
+    ],
+    "bhatta": [
+      "भट्ट"
+    ],
+    "bhattarai": [
+      "भट्टराई"
+    ],
+    "bhusal": [
+      "भुसाल"
+    ],
+    "bista": [
+      "विष्ट"
+    ],
+    "bk": [
+      "बि.क."
+    ],
+    "bogati": [
+      "बोगटी"
+    ],
+    "bohara": [
+      "बोहरा"
+    ],
+    "budha": [
+      "बुढा"
+    ],
+    "budhathoki": [
+      "बुढाथोकी"
+    ],
+    "chalise": [
+      "चालिसे"
+    ],
+    "chand": [
+      "चन्द"
+    ],
+    "chapagain": [
+      "चापागाईं"
+    ],
+    "chaudhary": [
+      "चौधरी"
+    ]
+  },
+  "romanized_phrases": {},
+  "english_words": {},
+  "english_phrases": {}
+}
