@@ -172,3 +172,66 @@ def roman_to_nepali(text: str) -> str:
     return _normalize_devanagari_text(transliterated)
 
 
+def translate_english_to_nepali(text: str) -> tuple[str, list[str], int]:
+    """Translate known English words/phrases and retain unknown source words."""
+    original = text or ""
+    if not original.strip():
+        return "", [], 0
+
+    tokens = re.findall(
+        r"[A-Za-z]+(?:['’][A-Za-z]+)*|\d+|[\u0900-\u097F]+|\s+|[^\w\s]+",
+        original,
+    )
+    output: list[str] = []
+    untranslated: list[str] = []
+    translated_count = 0
+    word_pattern = re.compile(r"^[A-Za-z]+$")
+    phrase_keys = sorted(ENGLISH_PHRASE_TRANSLATIONS, key=lambda phrase: len(phrase.split()), reverse=True)
+    index = 0
+
+    while index < len(tokens):
+        token = tokens[index]
+        if not word_pattern.fullmatch(token):
+            output.append(token)
+            index += 1
+            continue
+
+        matched = False
+        for phrase in phrase_keys:
+            expected_words = phrase.split()
+            cursor = index
+            collected: list[str] = []
+            last_word_index = index
+            while cursor < len(tokens) and len(collected) < len(expected_words):
+                current = tokens[cursor]
+                if current.isspace():
+                    cursor += 1
+                    continue
+                if not word_pattern.fullmatch(current):
+                    break
+                collected.append(current.lower())
+                last_word_index = cursor
+                cursor += 1
+            if collected == expected_words:
+                output.append(ENGLISH_PHRASE_TRANSLATIONS[phrase])
+                translated_count += len(expected_words)
+                index = last_word_index + 1
+                matched = True
+                break
+        if matched:
+            continue
+
+        translation_options = ENGLISH_WORD_TRANSLATIONS.get(token.lower())
+        if translation_options:
+            output.append(translation_options[0])
+            translated_count += 1
+        else:
+            output.append(token)
+            if token.lower() not in {word.lower() for word in untranslated}:
+                untranslated.append(token)
+        index += 1
+
+    result = "".join(output)
+    return result, untranslated, translated_count
+
+
