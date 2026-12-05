@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog } from 'electron';
+import fs from 'fs';
 import path from 'path';
-import { spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import { fileURLToPath } from 'url';
 
 // ES Module equivalents for __filename and __dirname
@@ -9,7 +10,9 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow;
 let djangoProcess;
+let ownsBackendProcess = false;
 let backendLaunchError;
+let backendStderrTail = '';
 let closeConfirmed = false;
 let closeCheckPending = false;
 const BACKEND_HEALTH_URL = 'http://127.0.0.1:8000/api/health/';
@@ -19,6 +22,17 @@ function delay(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+async function isBackendHealthy() {
+  try {
+    const response = await fetch(BACKEND_HEALTH_URL, { signal: AbortSignal.timeout(1000) });
+    if (!response.ok) return false;
+    const health = await response.json();
+    return health?.status === 'ok';
+  } catch {
+    return false;
+  }
+}
+
 async function waitForBackendReady() {
   const deadline = Date.now() + BACKEND_START_TIMEOUT_MS;
 
@@ -26,18 +40,16 @@ async function waitForBackendReady() {
     if (backendLaunchError) {
       throw backendLaunchError;
     }
-    if (!djangoProcess || djangoProcess.exitCode !== null || djangoProcess.signalCode !== null) {
-      throw new Error('The backend process exited before its health check passed.');
+    if (
+      ownsBackendProcess &&
+      (!djangoProcess || djangoProcess.exitCode !== null || djangoProcess.signalCode !== null)
+    ) {
+      const detail = backendStderrTail.trim() ? `\n\nDetails:\n${backendStderrTail.trim()}` : '';
+      throw new Error(`The backend process exited before its health check passed.${detail}`);
     }
 
-    try {
-      const response = await fetch(BACKEND_HEALTH_URL, { signal: AbortSignal.timeout(1000) });
-      if (response.ok) {
-        const health = await response.json();
-        if (health.status === 'ok') return;
-      }
-    } catch {
-      // The backend may still be starting; retry until the deadline.
+    if (await isBackendHealthy()) {
+      return;
     }
 
     await delay(250);
@@ -46,15 +58,43 @@ async function waitForBackendReady() {
   throw new Error(`The backend did not become ready within ${BACKEND_START_TIMEOUT_MS / 1000} seconds.`);
 }
 
+function stopBackendProcess() {
+  if (!ownsBackendProcess || !djangoProcess) return;
+  const proc = djangoProcess;
+  djangoProcess = null;
+  ownsBackendProcess = false;
+
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
+
+  if (process.platform === 'win32' && proc.pid) {
+    execFile('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { windowsHide: true }, () => {});
+  } else {
+    proc.kill();
+  }
+}
+
+function resolveWindowIcon() {
+  const candidates = [
+    path.join(__dirname, 'build', 'icon.ico'),
+    path.join(__dirname, 'build', 'icon.png'),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
 function createWindow() {
+  const iconPath = resolveWindowIcon();
   mainWindow = new BrowserWindow({
-    width: 1200,
-    height: 800,
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 620,
+    title: 'लिपिAI — Nepali Writing Studio',
+    ...(iconPath ? { icon: iconPath } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
-    }
+    },
   });
 
   // Load the compiled React frontend
@@ -75,7 +115,7 @@ function createWindow() {
           title: 'लिपिAI - Unsaved Changes',
           message: 'You have unsaved work. Export a copy before exiting?',
           defaultId: 0,
-          cancelId: 2
+          cancelId: 2,
         });
 
         if (choice === 0) {
@@ -97,7 +137,7 @@ function createWindow() {
         closeConfirmed = true;
         mainWindow.destroy();
       }
-    } catch (err) {
+    } catch {
       dialog.showErrorBox(
         'Unable to confirm save',
         'The app could not check whether your work is saved. Keep the window open and try again.',
@@ -108,29 +148,54 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(() => {
-  // 1. Locate the packaged Django executable
-  const backendPath = app.isPackaged
-    ? path.join(process.resourcesPath, 'backend_api', 'backend_api.exe')
-    : path.join(__dirname, '..', 'backend', 'dist', 'backend_api', 'backend_api.exe');
-
-  // 2. Start Django in the background silently
-  djangoProcess = spawn(backendPath, [], { detached: false, windowsHide: true });
-  djangoProcess.once('error', (error) => {
-    backendLaunchError = error;
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.focus();
   });
 
-  // Show the UI only after its local API is responding.
-  waitForBackendReady()
-    .then(createWindow)
-    .catch((error) => {
+  app.whenReady().then(async () => {
+    try {
+      const alreadyRunning = await isBackendHealthy();
+      if (!alreadyRunning) {
+        const backendPath = app.isPackaged
+          ? path.join(process.resourcesPath, 'backend_api', 'backend_api.exe')
+          : path.join(__dirname, '..', 'backend', 'dist', 'backend_api', 'backend_api.exe');
+
+        djangoProcess = spawn(backendPath, [], {
+          detached: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        ownsBackendProcess = true;
+
+        // Drain child output continuously so OS pipe buffers never block requests.
+        djangoProcess.stdout?.resume();
+        djangoProcess.stderr?.on('data', (chunk) => {
+          backendStderrTail = (backendStderrTail + chunk.toString('utf8')).slice(-2000);
+        });
+        djangoProcess.once('error', (error) => {
+          backendLaunchError = error;
+        });
+
+        await waitForBackendReady();
+      }
+
+      createWindow();
+    } catch (error) {
+      stopBackendProcess();
       dialog.showErrorBox(
         'लिपिAI could not start',
         `The local backend failed to start. ${error.message}\n\nTry reinstalling the app or contact support.`,
       );
       app.quit();
-    });
-});
+    }
+  });
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -139,7 +204,6 @@ app.on('window-all-closed', () => {
 });
 
 app.on('will-quit', () => {
-  if (djangoProcess) {
-    djangoProcess.kill();
-  }
+  stopBackendProcess();
 });
+
