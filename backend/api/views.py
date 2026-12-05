@@ -549,3 +549,41 @@ def _word_document_to_html(document):
     return "".join(blocks)
 
 
+# ---------------------------------------------------------------------------
+# Views
+# ---------------------------------------------------------------------------
+
+@api_view(["GET"])
+def health_check(_request):
+    return Response({"status": "ok"})
+
+
+@api_view(["GET"])
+def transliterate_text(request):
+    text = request.query_params.get("text", "")
+    transliterated = roman_to_nepali(text)
+    suggestions = build_sentence_suggestions(text, transliterated)
+    return Response(
+        {"input": text, "result": transliterated, "suggestions": suggestions},
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["GET"])
+def translate_english_text(request):
+    text = request.query_params.get("text", "")
+    result, untranslated, translated_count = translate_english_to_nepali(text)
+    suggestions = [result] if translated_count else []
+    return Response(
+        {
+            "input": text,
+            "result": result,
+            "suggestions": suggestions,
+            "untranslated": untranslated,
+            "translatedCount": translated_count,
+            "mode": "translate",
+        },
+        status=status.HTTP_200_OK,
+    )
+
+
