@@ -19,16 +19,6 @@ const DEFAULT_STYLE = {
   // Default is "none" — like Excel's plain gridlines (not a real border)
   borderWidth: "none",
   backgroundColor: null,
-  0: "०",
-  1: "१",
-  2: "२",
-  3: "३",
-  4: "४",
-  5: "५",
-  6: "६",
-  7: "७",
-  8: "८",
-  9: "९",
 };
 
 const ASCII_DIGIT_MAP = {
@@ -358,7 +348,7 @@ function convertUnicodeToPreetiText(value, converter) {
   return output;
 }
 
-function Translator() {
+function Translator({ onNavigate }) {
   const [cells, setCells] = useState({});
   const [cellStyles, setCellStyles] = useState({});
   const [mergedRanges, setMergedRanges] = useState([]);
@@ -1671,6 +1661,12 @@ function Translator() {
   };
 
   const handleEditorKeyDown = (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      handleExport();
+      return;
+    }
+
     if (event.key === "ArrowDown" && suggestions.length > 0) {
       event.preventDefault();
       setActiveSuggestionIndex((current) => (current + 1) % suggestions.length);
@@ -1729,6 +1725,12 @@ function Translator() {
     }
 
     const isShortcut = event.ctrlKey || event.metaKey;
+    if (isShortcut && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      handleExport();
+      return;
+    }
+
     if (isShortcut && event.key.toLowerCase() === "z") {
       event.preventDefault();
       handleUndo();
@@ -2050,6 +2052,11 @@ function Translator() {
   };
 
   window.triggerExport = handleExport;
+  useEffect(() => () => {
+    if (window.triggerExport === handleExport) {
+      window.triggerExport = null;
+    }
+  });
   const handleImportClick = () => {
     importRef.current?.click();
   };
@@ -2179,6 +2186,26 @@ function Translator() {
           <p>Advanced Devanagari Spreadsheet Studio</p>
         </div>
         <div className="ribbon-actions">
+          {onNavigate && (
+            <>
+              <button
+                type="button"
+                onClick={() => onNavigate("")}
+                className="ribbon-btn"
+                title="Return to studio home"
+              >
+                ← Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate("word")}
+                className="ribbon-btn"
+                title="Switch to Word Processor"
+              >
+                Word Mode
+              </button>
+            </>
+          )}
           <LanguageModeControl
             value={inputMode}
             compact
