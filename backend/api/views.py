@@ -421,3 +421,131 @@ def _html_to_word_document(html, font_name=None):
     return document
 
 
+def _paragraph_to_html(paragraph):
+    style_name = (paragraph.style.name or "").lower() if getattr(paragraph, "style", None) else ""
+    tag = "p"
+    if style_name.startswith("heading 1"):
+        tag = "h1"
+    elif style_name.startswith("heading 2"):
+        tag = "h2"
+    elif style_name.startswith("heading 3"):
+        tag = "h3"
+
+    list_tag = None
+    if style_name.startswith("list bullet"):
+        list_tag = "ul"
+    elif style_name.startswith("list number"):
+        list_tag = "ol"
+
+    alignment = _alignment_to_css(paragraph.alignment)
+    style_attr = ""
+    if alignment and alignment != "left":
+        style_attr = f' style="text-align:{alignment}"'
+
+    runs_html = []
+    for run in paragraph.runs:
+        text = run.text
+        if not text:
+            continue
+        segment = escape(text).replace("\n", "<br/>")
+        if run.bold:
+            segment = f"<strong>{segment}</strong>"
+        if run.italic:
+            segment = f"<em>{segment}</em>"
+        if run.underline:
+            segment = f"<u>{segment}</u>"
+        styles = []
+        font_name = _get_word_run_font_name(run, paragraph)
+        if font_name:
+            styles.append(f"font-family: {escape(font_name, quote=True)}")
+        if run.font and run.font.size and run.font.size.pt:
+            styles.append(f"font-size: {run.font.size.pt}pt")
+        if styles:
+            segment = f'<span style="{"; ".join(styles)};">{segment}</span>'
+        runs_html.append(segment)
+
+    content = "".join(runs_html) if runs_html else "&nbsp;"
+    paragraph_html = f"<{tag}{style_attr}>{content}</{tag}>"
+    if list_tag:
+        return f"<{list_tag}><li>{content}</li></{list_tag}>"
+    return paragraph_html
+
+
+def _process_block_content(element, parent):
+    """
+    Recursively processes block-level content (paragraphs, tables, content controls)
+    and returns a list of HTML strings.
+    """
+    from docx.oxml.text.paragraph import CT_P
+    from docx.oxml.table import CT_Tbl
+    from docx.text.paragraph import Paragraph
+    from docx.table import Table
+
+    html_blocks = []
+    if not hasattr(element, 'iterchildren'):
+        return html_blocks
+
+    for child in element.iterchildren():
+        if isinstance(child, CT_P):
+            paragraph = Paragraph(child, parent)
+            if _paragraph_has_page_break(paragraph):
+                html_blocks.append('<div class="word-page-break manual-page-break"></div>')
+                continue
+            html_blocks.append(_paragraph_to_html(paragraph))
+        elif isinstance(child, CT_Tbl):
+            html_blocks.append(_table_to_html(Table(child, parent)))
+        elif child.tag.endswith('}sdt'):
+            sdt_content = child.find(qn('w:sdtContent'))
+            if sdt_content is not None:
+                html_blocks.extend(_process_block_content(sdt_content, parent))
+    return html_blocks
+
+
+def _table_to_html(table):
+    from docx.oxml.text.paragraph import CT_P
+    from docx.oxml.table import CT_Tbl
+    from docx.text.paragraph import Paragraph
+    from docx.table import Table
+
+    html = ["<table border='1'>"]
+    visited = {}
+    
+    for row_idx, row in enumerate(table.rows):
+        html.append("<tr>")
+        for col_idx, cell in enumerate(row.cells):
+            if (row_idx, col_idx) in visited:
+                continue
+            
+            colspan = 1
+            while col_idx + colspan < len(row.cells) and row.cells[col_idx + colspan]._tc is cell._tc:
+                colspan += 1
+                
+            rowspan = 1
+            while row_idx + rowspan < len(table.rows) and table.rows[row_idx + rowspan].cells[col_idx]._tc is cell._tc:
+                rowspan += 1
+                
+            for r in range(rowspan):
+                for c in range(colspan):
+                    visited[(row_idx + r, col_idx + c)] = True
+            
+            cell_html_blocks = _process_block_content(cell._tc, cell)
+            content = "".join(cell_html_blocks) if cell_html_blocks else "&nbsp;"
+            
+            attrs = []
+            if colspan > 1:
+                attrs.append(f"colspan='{colspan}'")
+            if rowspan > 1:
+                attrs.append(f"rowspan='{rowspan}'")
+                
+            attr_str = " " + " ".join(attrs) if attrs else ""
+            html.append(f"<td{attr_str}>{content}</td>")
+        html.append("</tr>")
+    html.append("</table>")
+    return "".join(html)
+
+
+def _word_document_to_html(document):
+    blocks = _process_block_content(document.element.body, document)
+    return "".join(blocks)
+
+
