@@ -1922,8 +1922,690 @@ function Translator() {
       window.isAppDirty = false;
   };
 
+  const handleExport = async () => {
+    if (exporting) {
+      return false;
+    }
+    setExporting(true);
+    let workingCells = cells;
 
-  return <main className="sheet-page" />;
+    if (isEditing) {
+      const liveValue =
+        suggestions.length > 0
+          ? suggestions[activeSuggestionIndex] || suggestions[0]
+          : editorValue;
+      let committedValue = String(liveValue || "").trim();
+
+      if (committedValue) {
+        if (committedValue.startsWith("=")) {
+          const result = evaluateMathExpression(committedValue.slice(1));
+          if (result === null) {
+            setNotice(`Invalid formula in ${activeLabel}; export cancelled.`);
+            setExporting(false);
+            return false;
+          }
+          committedValue = String(result);
+        }
+        workingCells = {
+          ...cells,
+          [activeKey]: committedValue,
+        };
+        setCells(workingCells);
+        setIsEditing(false);
+      }
+    }
+
+    try {
+      // --- Export ALL cells in the grid so borders/structure are preserved ---
+      // A set of cells that are covered (hidden) by a merge – skip them
+      const coveredSet = new Set();
+      mergedRanges.forEach((m) => {
+        for (let r = m.startRow; r <= m.endRow; r += 1) {
+          for (let c = m.startCol; c <= m.endCol; c += 1) {
+            if (r !== m.startRow || c !== m.startCol) {
+              coveredSet.add(buildCellKey(r, c));
+            }
+          }
+        }
+      });
+
+      const headingSizeMap = { h1: 18, h2: 15, h3: 13, normal: 11 };
+      const exportedCells = [];
+
+      for (let row = 0; row < rowCount; row += 1) {
+        for (let col = 0; col < colCount; col += 1) {
+          const cellKey = buildCellKey(row, col);
+          if (coveredSet.has(cellKey)) continue; // hidden by merge – backend handles colspan
+
+          let value = workingCells[cellKey] || "";
+          const style = cellStyles[cellKey] || DEFAULT_STYLE;
+
+          const mergeInfo = mergedRanges.find(
+            (m) => m.startRow === row && m.startCol === col
+          );
+          // Keep actual data and intentionally formatted blank cells. The
+          // default empty grid is layout in the editor, not export content.
+          if (!value && isDefaultStyle(style) && !mergeInfo) continue;
+          const fontSize = headingSizeMap[style.heading] || 11;
+
+          let exportFontName = "Mangal";
+          if (exportPreeti && value) {
+            value = convertUnicodeToPreetiText(value, preetiConverter);
+            exportFontName = "Preeti";
+          }
+
+          exportedCells.push({
+            row,
+            col,
+            nepali: value,
+            style: {
+              borderWidth: style.borderWidth ?? "thin",
+              align: style.align || "left",
+              bold: Boolean(style.bold),
+              italic: Boolean(style.italic),
+              underline: Boolean(style.underline),
+              fontSize,
+              wrapText: true,
+              fontName: exportFontName,
+              backgroundColor: style.backgroundColor || null,
+            },
+          });
+        }
+      }
+
+      if (exportedCells.length === 0) {
+        setNotice("Type and convert at least one cell before export.");
+        setExporting(false);
+        return false;
+      }
+
+      // Column widths: In MS Excel, standard column width of 8.43 = 64 pixels.
+      // So 1 character is ~7.59 pixels. Dividing by 7.59 perfectly matches UI width!
+      const exportColWidths = {};
+      for (let col = 0; col < colCount; col += 1) {
+        const pxWidth = colWidths[col] || 120;
+        exportColWidths[col] = pxWidth / 7.59;
+      }
+
+      // By not forcing fixed row heights, Excel will automatically adjust row heights to fit wrapped text.
+      const rowHeights = {};
+
+      const { blob, fileName } = await exportTranslations({
+        cells: exportedCells,
+        merges: mergedRanges,
+        colWidths: exportColWidths,
+        rowHeights,
+      });
+      downloadBlobFile(blob, fileName);
+      setNotice("Excel exported successfully.");
+      window.isAppDirty = false;
+      return true;
+    } catch (error) {
+      const details = error?.message?.trim();
+      setNotice(details ? `Export failed: ${details}` : "Export failed. Check backend server and try again.");
+      return false;
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  window.triggerExport = handleExport;
+  const handleImportClick = () => {
+    importRef.current?.click();
+  };
+
+  const handleImportChange = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file || importing) {
+      return;
+    }
+
+    setImporting(true);
+    setNotice(`Importing ${file.name || "workbook"}...`);
+    try {
+      const workbook = await importExcel(file);
+      const nextCells = {};
+      const nextStyles = {};
+
+      (workbook.cells || []).forEach((cell) => {
+        const key = buildCellKey(cell.row, cell.col);
+        let value = cell.value === null || cell.value === undefined ? "" : String(cell.value);
+        if (convertPreeti && value) {
+          value = convertPreetiText(value, preetiConverter);
+        }
+        if (value !== "") {
+          nextCells[key] = value;
+        }
+
+        if (cell.style) {
+          const style = { ...DEFAULT_STYLE, ...cell.style };
+          if (!isDefaultStyle(style)) {
+            nextStyles[key] = style;
+          }
+        }
+      });
+
+      // Record undo only after the server has parsed and validated the workbook.
+      pushHistory();
+      setImportedFileName(file.name || "");
+      setRowCount((previous) => Math.max(previous, Number(workbook.rowCount) || 1));
+      setColCount((previous) => Math.max(previous, Number(workbook.colCount) || 1));
+      setCells(nextCells);
+      setCellStyles(nextStyles);
+      setMergedRanges(workbook.merges || []);
+      const importedWidths = Object.fromEntries(
+        Object.entries(workbook.colWidths || {}).map(([col, width]) => [Number(col), Number(width)]),
+      );
+      setColWidths(importedWidths);
+      setSelection({ start: { row: 0, col: 0 }, end: { row: 0, col: 0 } });
+      setActiveCell({ row: 0, col: 0 });
+      setIsEditing(false);
+      setEditorValue("");
+      setSuggestions([]);
+      setNotice(`Imported ${file.name || "workbook"} successfully.`);
+    } catch (error) {
+      const details = error?.response?.data?.detail || error?.message || "";
+      const shortDetails = String(details).trim().slice(0, 140);
+      setNotice(shortDetails ? `Import failed. ${shortDetails}` : "Import failed. Check that the file is a supported .xlsx workbook.");
+    } finally {
+      setImporting(false);
+      event.target.value = "";
+    }
+  };
+  return (
+    <main className="sheet-page">
+      <style>
+        {`
+          td.sheet-cell.merged.selected, td.sheet-cell.merged.active {
+            background-color: var(--cell-bg, transparent) !important;
+          }
+          @media print {
+            .preview-action-bar {
+              display: none !important;
+            }
+            .empty-print-row {
+              display: none !important;
+            }
+            @page {
+              margin: 1.5cm 0; /* Adds empty space at top and bottom */
+            }
+            @page :first {
+              margin: 0; /* Keeps the first page without margins */
+            }
+            body {
+              margin: 0 !important; /* Removes DOM margin to perfectly prevent blank second pages */
+              padding: 1cm !important; /* Re-adds safe spacing inside the body to keep text away from edges */
+              box-sizing: border-box !important;
+              background-color: white !important;
+            }
+            .sheet-ribbon, .sheet-info-bar, .format-toolbar, .header-add-btn, .col-resizer, .suggestion-popover, .corner-header, .column-header, .row-header {
+              display: none !important;
+            }
+            body, html, .sheet-page, .sheet-container {
+              height: auto !important;
+              overflow: visible !important;
+              max-height: none !important;
+              border: none !important;
+              box-shadow: none !important;
+              background: transparent !important;
+            }
+            .sheet-container {
+              padding: 0 !important;
+              margin: 0 !important;
+            }
+            .sheet-table {
+              border: none !important;
+              box-shadow: none !important;
+            }
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+              --print-active-shadow: inset 0 0 0 0 transparent !important;
+            }
+            td.sheet-cell.selected, td.sheet-cell.active, td.sheet-cell {
+              /* Hides blue selection, but restores yellow/blue format fill if applied */
+              background-color: var(--cell-bg, transparent) !important;
+            }
+            td.sheet-cell {
+              /* Completely hide the default gray gridlines for cells without explicit borders */
+              border-color: transparent !important;
+            }
+          }
+        `}
+      </style>
+      <header className="sheet-ribbon">
+        <div className="ribbon-title">
+          <h1>लिपि <span>AI</span></h1>
+          <p>Advanced Devanagari Spreadsheet Studio</p>
+        </div>
+        <div className="ribbon-actions">
+          <LanguageModeControl
+            value={inputMode}
+            compact
+            onChange={(nextMode) => {
+              requestIdRef.current += 1;
+              setSuggestions([]);
+              setLoading(false);
+              setActiveSuggestionIndex(0);
+              setInputMode(nextMode);
+              setNotice(nextMode === "translate"
+                ? "English mode uses the local dictionary; unknown words stay as typed."
+                : "Roman Nepali mode converts sounds to Nepali script.");
+            }}
+          />
+          <input
+            ref={importRef}
+            type="file"
+            accept=".xlsx"
+            onChange={handleImportChange}
+            className="file-input"
+          />
+          <button type="button" onClick={handleImportClick} className="ribbon-btn" disabled={importing}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 14, height: 14, marginRight: 4 }}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            {importing ? "Importing..." : "Import"}
+          </button>
+          <label className="ribbon-toggle">
+            <input
+              type="checkbox"
+              checked={convertPreeti}
+              onChange={(event) => setConvertPreeti(event.target.checked)}
+            />
+            Convert Preeti
+          </label>
+          <button type="button" onClick={handleClearSheet} className="ribbon-btn">
+            Clear
+          </button>
+          <label className="ribbon-toggle">
+            <input
+              type="checkbox"
+              checked={exportPreeti}
+              onChange={(event) => setExportPreeti(event.target.checked)}
+            />
+            Export Preeti
+          </label>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="ribbon-btn primary"
+            disabled={exporting}
+          >
+            {exporting ? "Exporting..." : "Export Excel"}
+          </button>
+          <button type="button" onClick={() => window.print()} className="ribbon-btn">
+            Print
+          </button>
+        </div>
+      </header>
+
+      <section className="sheet-info-bar">
+        <span className="info-chip">Active: {activeLabel}</span>
+        <span className="info-chip">Selected: {selectionLabel}</span>
+        <span className="info-chip">Filled Cells: {filledCells.length}</span>
+        {importedFileName ? <span className="info-chip">Imported: {importedFileName}</span> : null}
+        <span className="info-message">{loading ? "Loading suggestions..." : notice}</span>
+      </section>
+
+      <section className="format-toolbar">
+        <label className="heading-select-wrap" htmlFor="heading-select">
+          Heading
+        </label>
+        <select
+          id="heading-select"
+          className="heading-select"
+          value={activeCellStyle.heading || "normal"}
+          onChange={handleHeadingChange}
+        >
+          <option value="normal">Normal</option>
+          <option value="h1">Heading 1</option>
+          <option value="h2">Heading 2</option>
+          <option value="h3">Heading 3</option>
+        </select>
+        <button
+          type="button"
+          className={`format-btn ${activeCellStyle.bold ? "active" : ""}`}
+          onClick={() => handleToggleStyle("bold")}
+          aria-label="Bold"
+        >
+          B
+        </button>
+        <button
+          type="button"
+          className={`format-btn ${activeCellStyle.italic ? "active" : ""}`}
+          onClick={() => handleToggleStyle("italic")}
+          aria-label="Italic"
+        >
+          I
+        </button>
+        <button
+          type="button"
+          className={`format-btn ${activeCellStyle.underline ? "active" : ""}`}
+          onClick={() => handleToggleStyle("underline")}
+          aria-label="Underline"
+        >
+          U
+        </button>
+
+        <button
+          type="button"
+          className={`format-btn ${activeCellStyle.align === "left" ? "active" : ""}`}
+          onClick={() => handleAlignmentChange("left")}
+          aria-label="Align left"
+        >
+          <svg className="icon-align" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="6" width="10" height="2" rx="1" />
+            <rect x="4" y="11" width="14" height="2" rx="1" />
+            <rect x="4" y="16" width="9" height="2" rx="1" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`format-btn ${activeCellStyle.align === "center" ? "active" : ""}`}
+          onClick={() => handleAlignmentChange("center")}
+          aria-label="Align center"
+        >
+          <svg className="icon-align" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="7" y="6" width="10" height="2" rx="1" />
+            <rect x="5" y="11" width="14" height="2" rx="1" />
+            <rect x="7.5" y="16" width="9" height="2" rx="1" />
+          </svg>
+        </button>
+
+        <label className="heading-select-wrap" htmlFor="border-width-select">
+          Border
+        </label>
+        <select
+          id="border-width-select"
+          className="heading-select"
+          value={activeCellStyle.borderWidth ?? "none"}
+          onChange={handleBorderWidthChange}
+        >
+          <option value="none">None</option>
+          <option value="thin">Thin</option>
+          <option value="medium">Medium</option>
+          <option value="thick">Thick</option>
+        </select>
+
+        <label className="heading-select-wrap" style={{ marginLeft: "8px" }}>
+          Fill
+        </label>
+        <div style={{ display: "inline-flex", gap: "4px", alignItems: "center" }}>
+          <button
+            type="button"
+            className={`format-btn ${activeCellStyle.backgroundColor === "#e0f7fa" ? "active" : ""}`}
+            style={{ backgroundColor: "#e0f7fa", width: "24px", height: "24px", padding: 0, minWidth: "24px" }}
+            onClick={() => applyStyleToSelection({ backgroundColor: "#e0f7fa" })}
+            title="Light Blue"
+            aria-label="Light Blue Fill"
+          />
+          <button
+            type="button"
+            className={`format-btn ${activeCellStyle.backgroundColor === "#fff9c4" ? "active" : ""}`}
+            style={{ backgroundColor: "#fff9c4", width: "24px", height: "24px", padding: 0, minWidth: "24px" }}
+            onClick={() => applyStyleToSelection({ backgroundColor: "#fff9c4" })}
+            title="Yellow"
+            aria-label="Yellow Fill"
+          />
+          <button
+            type="button"
+            className={`format-btn ${activeCellStyle.backgroundColor === "#f3e5f5" ? "active" : ""}`}
+            style={{ backgroundColor: "#f3e5f5", width: "24px", height: "24px", padding: 0, minWidth: "24px" }}
+            onClick={() => applyStyleToSelection({ backgroundColor: "#f3e5f5" })}
+            title="Light Purple"
+            aria-label="Light Purple Fill"
+          />
+          <button
+            type="button"
+            className={`format-btn ${!activeCellStyle.backgroundColor ? "active" : ""}`}
+            style={{ backgroundColor: "#ffffff", width: "24px", height: "24px", padding: 0, minWidth: "24px", position: "relative" }}
+            onClick={() => applyStyleToSelection({ backgroundColor: null })}
+            title="No Fill"
+            aria-label="No Fill"
+          >
+            <div style={{ position: "absolute", top: "50%", left: "50%", width: "16px", height: "2px", backgroundColor: "#ff4444", transform: "translate(-50%, -50%) rotate(45deg)" }} />
+          </button>
+        </div>
+
+        <button type="button" className="format-btn" onClick={handleUndo} aria-label="Undo">
+          Undo
+        </button>
+        <button type="button" className="format-btn" onClick={handleRedo} aria-label="Redo">
+          Redo
+        </button>
+
+        <button type="button" className="format-btn" onClick={handleMergeSelection}>
+          Merge
+        </button>
+        <button type="button" className="format-btn" onClick={handleUnmergeActive}>
+          Unmerge
+        </button>
+        <div className="cell-preview" aria-live="polite">
+          <span className="cell-preview-value" title={activeCellValue || ""}>
+            {activeCellValue || "(empty)"}
+          </span>
+        </div>
+      </section>
+
+      <div className="sheet-container" ref={gridRef} tabIndex={0} onKeyDown={handleGridKeyDown}>
+        <table className="sheet-table" aria-label="लिपिAI">
+          <colgroup>
+            <col style={{ width: "40px", minWidth: "40px" }} />
+            {Array.from({ length: colCount }, (_, colIndex) => {
+              const width = colWidths[colIndex] || 120;
+              return <col key={colIndex} style={{ width: `${width}px`, minWidth: `${width}px` }} />;
+            })}
+          </colgroup>
+          <thead>
+            <tr>
+              <th className="corner-header" scope="col">
+                #
+              </th>
+              {Array.from({ length: colCount }, (_, colIndex) => {
+                const label = columnLabelFromIndex(colIndex);
+                return (
+                  <th
+                    key={label}
+                    scope="col"
+                    className="column-header"
+                    style={{ position: "relative" }}
+                    onClick={() => {
+                      setSelection({
+                        start: { row: 0, col: colIndex },
+                        end: { row: rowCount - 1, col: colIndex },
+                      });
+                      setActiveCell({ row: 0, col: colIndex });
+                      setIsEditing(false);
+                      setNotice(`Selected column ${label}.`);
+                      focusGrid();
+                    }}
+                  >
+                    {label}
+                    <div
+                      className="col-resizer"
+                      style={{
+                        position: "absolute",
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: "6px",
+                        cursor: "col-resize",
+                        zIndex: 1,
+                      }}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        pushHistory();
+                        resizingRef.current = {
+                          colIndex,
+                          startX: event.clientX,
+                          startWidth: colWidths[colIndex] || 120,
+                        };
+                        document.body.style.cursor = "col-resize";
+                      }}
+                      onMouseEnter={(e) => {
+                        e.target.style.backgroundColor = "#10b981"; // Visually highlight when hovering
+                        e.target.style.opacity = "0.7";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.target.style.backgroundColor = "transparent";
+                        e.target.style.opacity = "1";
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="header-add-btn col-add-btn"
+                      onMouseDown={(event) => {
+                        event.stopPropagation();
+                      }}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        insertColumnAfter(colIndex);
+                      }}
+                      aria-label={`Add column after ${label}`}
+                    >
+                      +
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {Array.from({ length: rowCount }, (_, row) => (
+              <tr key={`row-${row}`} className={row > maxRowWithData ? "empty-print-row" : ""}>
+                <th
+                  className="row-header"
+                  scope="row"
+                  onClick={() => {
+                    setSelection({
+                      start: { row, col: 0 },
+                      end: { row, col: colCount - 1 },
+                    });
+                    setActiveCell({ row, col: 0 });
+                    setIsEditing(false);
+                    setNotice(`Selected row ${row + 1}.`);
+                    focusGrid();
+                  }}
+                >
+                  {row + 1}
+                  <button
+                    type="button"
+                    className="header-add-btn row-add-btn"
+                    onMouseDown={(event) => {
+                      event.stopPropagation();
+                    }}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      insertRowAfter(row);
+                    }}
+                    aria-label={`Add row after ${row + 1}`}
+                  >
+                    +
+                  </button>
+                </th>
+                {Array.from({ length: colCount }, (_, col) => {
+                  if (isCoveredByMerge(row, col)) {
+                    return null;
+                  }
+
+                  const key = buildCellKey(row, col);
+                  const value = cells[key] || "";
+                  const merge = getMergeForTopLeft(row, col);
+                  const rowSpan = merge ? merge.endRow - merge.startRow + 1 : 1;
+                  const colSpan = merge ? merge.endCol - merge.startCol + 1 : 1;
+                  const isActive = activeCell.row === row && activeCell.col === col;
+                  const selected = isCellSelected(row, col);
+                  const style = cellStyles[key] || DEFAULT_STYLE;
+
+                  return (
+                    <td
+                      key={key}
+                      data-testid={`cell-${toCellLabel(row, col)}`}
+                      data-grid-row={row}
+                      data-grid-col={col}
+                      rowSpan={rowSpan}
+                      colSpan={colSpan}
+                      className={`sheet-cell ${isActive ? "active" : ""} ${selected ? "selected" : ""} ${merge ? "merged" : ""
+                        }`.trim()}
+                      style={buildCellBorderStyle(style, Boolean(merge), isActive)}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        handleCellMouseDown(event, row, col);
+                      }}
+                      onMouseEnter={() => handleCellMouseEnter(row, col)}
+                      onMouseUp={(event) => handleCellMouseUp(event, row, col)}
+                      onDoubleClick={(event) => handleCellDoubleClick(event, row, col)}
+                    >
+                      {isActive && isEditing ? (
+                        <div className="cell-editor-wrap">
+                          <textarea
+                            ref={inputRef}
+                            value={editorValue}
+                            onChange={(event) => {
+                              setEditorValue(event.target.value);
+                              window.isAppDirty = true;
+                            }}
+                            onKeyDown={handleEditorKeyDown}
+                            className={`cell-editor ${buildTextClass(style)}`}
+                            aria-label={`Editing ${toCellLabel(row, col)}`}
+                            placeholder={inputMode === "translate"
+                              ? "Type an English word or short phrase..."
+                              : "Type Roman Nepali..."}
+                            rows={1}
+                            style={{ resize: "none" }}
+                          />
+                          {(loading || suggestions.length > 0) && (
+                            <ul className="suggestion-popover" role="listbox" aria-label="Live suggestions">
+                              {loading ? <li className="suggestion-state">Loading suggestions...</li> : null}
+                              {!loading && suggestions.length === 0 ? (
+                                <li className="suggestion-state">No suggestion.</li>
+                              ) : null}
+                              {!loading &&
+                                suggestions.map((suggestion, index) => (
+                                  <li key={`${suggestion}-${index}`}>
+                                    <button
+                                      type="button"
+                                      onMouseDown={(event) => {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                        handleSuggestionPick(suggestion, index);
+                                      }}
+                                      onClick={(event) => {
+                                        event.preventDefault();
+                                        event.stopPropagation();
+                                        handleSuggestionPick(suggestion, index);
+                                      }}
+                                      className={`suggestion-option ${index === activeSuggestionIndex ? "active" : ""
+                                        }`}
+                                      aria-selected={index === activeSuggestionIndex}
+                                    >
+                                      <span className="option-index">{index + 1}</span>
+                                      <span className="nepali-script option-text">{suggestion}</span>
+                                    </button>
+                                  </li>
+                                ))}
+                            </ul>
+                          )}
+                        </div>
+                      ) : (
+                        <span
+                          className={buildTextClass(style)}
+                          style={{ whiteSpace: "pre-wrap", overflowWrap: "break-word" }}
+                        >
+                          {value}
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </main>
+  );
 }
 
 export default Translator;
