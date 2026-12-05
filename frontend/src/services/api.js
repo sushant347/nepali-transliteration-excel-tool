@@ -5,6 +5,30 @@ const api = axios.create({
   timeout: 10000,
 });
 
+async function getApiErrorMessage(error, fallback) {
+  const responseData = error?.response?.data;
+  if (typeof responseData?.detail === "string" && responseData.detail) {
+    return responseData.detail;
+  }
+
+  if (typeof Blob !== "undefined" && responseData instanceof Blob) {
+    try {
+      const body = JSON.parse(await responseData.text());
+      if (typeof body.detail === "string" && body.detail) {
+        return body.detail;
+      }
+    } catch {
+      // Fall through when the response is not a JSON error document.
+    }
+  }
+
+  if (typeof responseData === "string" && responseData) {
+    return responseData;
+  }
+
+  return error?.message || fallback;
+}
+
 function extractFileName(contentDisposition, fallbackName = "nepali_translations.xlsx") {
   if (!contentDisposition) {
     return fallbackName;
@@ -35,11 +59,19 @@ export async function translateEnglishText(text) {
 }
 
 export async function exportTranslations(payload) {
-  const response = await api.post(
-    "/api/export-excel/",
-    payload,
-    { responseType: "blob" }
-  );
+  let response;
+  try {
+    response = await api.post(
+      "/api/export-excel/",
+      payload,
+      { responseType: "blob" }
+    );
+  } catch (error) {
+    throw new Error(await getApiErrorMessage(
+      error,
+      "The workbook could not be exported. Check the backend connection and try again.",
+    ));
+  }
 
   return {
     blob: response.data,
@@ -68,11 +100,19 @@ export async function exportWord(payload) {
 }
 
 export async function exportWordDoc(payload) {
-  const response = await api.post(
-    "/api/export-word-doc/",
-    payload,
-    { responseType: "blob" }
-  );
+  let response;
+  try {
+    response = await api.post(
+      "/api/export-word-doc/",
+      payload,
+      { responseType: "blob" }
+    );
+  } catch (error) {
+    throw new Error(await getApiErrorMessage(
+      error,
+      "The document could not be exported. Check the backend connection and try again.",
+    ));
+  }
 
   return {
     blob: response.data,
@@ -83,11 +123,20 @@ export async function exportWordDoc(payload) {
 export async function importWordDoc(file) {
   const formData = new FormData();
   formData.append("file", file);
-  const response = await api.post(
-    "/api/import-word/",
-    formData,
-    { headers: { "Content-Type": "multipart/form-data" } }
-  );
+
+  let response;
+  try {
+    response = await api.post(
+      "/api/import-word/",
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+  } catch (error) {
+    throw new Error(await getApiErrorMessage(
+      error,
+      "The document could not be imported. Check the .docx file and backend connection.",
+    ));
+  }
 
   return response.data;
 }
