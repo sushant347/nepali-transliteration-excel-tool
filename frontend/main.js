@@ -45,7 +45,10 @@ async function waitForBackendReady() {
       (!djangoProcess || djangoProcess.exitCode !== null || djangoProcess.signalCode !== null)
     ) {
       const detail = backendStderrTail.trim() ? `\n\nDetails:\n${backendStderrTail.trim()}` : '';
-      throw new Error(`The backend process exited before its health check passed.${detail}`);
+      throw new Error(
+        'The backend process exited before its health check passed. ' +
+        `Make sure no other program is using 127.0.0.1:8000.${detail}`,
+      );
     }
 
     if (await isBackendHealthy()) {
