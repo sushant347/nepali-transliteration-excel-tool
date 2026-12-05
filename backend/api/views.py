@@ -587,3 +587,313 @@ def translate_english_text(request):
     )
 
 
+@api_view(["POST"])
+def export_excel(request):
+    cells_payload    = request.data.get("cells", [])
+    merges           = request.data.get("merges", [])
+    col_widths_raw   = request.data.get("colWidths", {})   # { "0": 20, ... } – Excel chars
+    row_heights_raw  = request.data.get("rowHeights", {})  # { "0": 21, ... } – Excel points
+
+    # Legacy fallback: flat rows list
+    rows_legacy = request.data.get("rows", [])
+
+    if (not isinstance(cells_payload, list) or not cells_payload) and \
+       (not isinstance(rows_legacy, list) or not rows_legacy):
+        return Response(
+            {"detail": "cells or rows must be a non-empty list."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # -------------------------------------------------------------------
+    # Normalise cells from the full-grid payload
+    # -------------------------------------------------------------------
+    normalized_cells = []
+    if isinstance(cells_payload, list) and cells_payload:
+        for cell in cells_payload:
+            if not isinstance(cell, dict):
+                continue
+            try:
+                row_index = int(cell.get("row"))
+                col_index = int(cell.get("col"))
+            except (TypeError, ValueError):
+                continue
+            if row_index < 0 or col_index < 0:
+                continue
+
+            # Text may be empty (blank cell that still needs a border)
+            nepali_text = str(cell.get("nepali", cell.get("value", ""))).strip()
+            style = cell.get("style", {})
+            if not isinstance(style, dict):
+                style = {}
+
+            normalized_cells.append({
+                "row":       row_index,
+                "col":       col_index,
+                "text":      nepali_text,          # may be ""
+                "border":    style.get("borderWidth", "thin"),
+                "align":     style.get("align", "left"),
+                "bold":      bool(style.get("bold", False)),
+                "italic":    bool(style.get("italic", False)),
+                "underline": bool(style.get("underline", False)),
+                "fontSize":  int(style.get("fontSize", 11)),
+                "wrapText":  bool(style.get("wrapText", False)),
+                "fontName":  style.get("fontName", "Mangal"),
+                "backgroundColor": style.get("backgroundColor"),})
+
+    # Legacy rows path (only used when cells_payload is empty)
+    normalized_rows = []
+    if not normalized_cells and isinstance(rows_legacy, list):
+        for row in rows_legacy:
+            if not isinstance(row, dict):
+                continue
+            nepali_text = str(row.get("nepali", "")).strip()
+            if nepali_text:
+                normalized_rows.append([nepali_text])
+
+    if not normalized_cells and not normalized_rows:
+        return Response(
+            {"detail": "No valid rows were found in request body."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    # -------------------------------------------------------------------
+    # Build workbook
+    # -------------------------------------------------------------------
+    output   = BytesIO()
+    workbook = Workbook()
+    
+    # Remove default properties to ensure a clean file
+    workbook.properties.creator = ""
+    workbook.properties.lastModifiedBy = ""
+    workbook.properties.title = ""
+    workbook.properties.subject = ""
+    workbook.properties.description = ""
+    
+    sheet    = workbook.active
+    sheet.title = "Sheet1"
+
+    if normalized_cells:
+        for c in normalized_cells:
+            xl_cell = sheet.cell(
+                row=c["row"] + 1,
+                column=c["col"] + 1,
+                # Pass None for empty text so Excel cell stays blank
+                value=c["text"] if c["text"] else None,
+            )
+
+            # --- Font ---
+            underline_style = "single" if c["underline"] else None
+            xl_cell.font = Font(
+                name=c["fontName"],
+                size=c["fontSize"],
+                bold=c["bold"],
+                italic=c["italic"],
+                underline=underline_style,
+            )
+
+            # --- Border ---
+            border_obj = _build_border(c["border"])
+            xl_cell.border = border_obj if border_obj is not None else _no_border()
+
+            # --- Alignment ---
+            h_align = c["align"] if c["align"] in {"left", "center", "right"} else "left"
+            xl_cell.alignment = Alignment(
+                horizontal=h_align,
+                vertical="center",
+                wrap_text=c["wrapText"],
+            )
+
+            # --- Fill (Background Color) ---
+            bg_color = c.get("backgroundColor")
+            if bg_color:
+                hex_color = str(bg_color).replace("#", "").upper()
+                if len(hex_color) == 6:
+                    hex_color = "FF" + hex_color
+                xl_cell.fill = PatternFill(patternType="solid", fgColor=hex_color)
+    else:
+        for row in normalized_rows:
+            sheet.append(row)
+
+    # The editor evaluates its limited arithmetic expressions before export.
+    # Preserve any remaining leading '=' as literal text so Excel never runs
+    # formulas embedded in user content when the workbook is opened.
+    for worksheet_row in sheet.iter_rows():
+        for xl_cell in worksheet_row:
+            if isinstance(xl_cell.value, str) and xl_cell.value.startswith("="):
+                xl_cell.data_type = "s"
+
+    # -------------------------------------------------------------------
+    # Merged ranges
+    # (Must be applied AFTER writing cells so openpyxl doesn't wipe them)
+    # -------------------------------------------------------------------
+    if isinstance(merges, list):
+        for merge in merges:
+            if not isinstance(merge, dict):
+                continue
+            try:
+                start_row = int(merge.get("startRow")) + 1
+                end_row   = int(merge.get("endRow"))   + 1
+                start_col = int(merge.get("startCol")) + 1
+                end_col   = int(merge.get("endCol"))   + 1
+            except (TypeError, ValueError):
+                continue
+            if start_row <= 0 or start_col <= 0 or end_row < start_row or end_col < start_col:
+                continue
+
+            sheet.merge_cells(
+                start_row=start_row,
+                start_column=start_col,
+                end_row=end_row,
+                end_column=end_col,
+            )
+
+            # Re-apply alignment and borders to perfectly match the UI
+            tl = sheet.cell(row=start_row, column=start_col)
+            existing = tl.alignment
+            tl.alignment = Alignment(
+                horizontal=existing.horizontal or "left",
+                vertical="center",
+                wrap_text=True,
+            )
+
+            # OpenPyXL requires borders to be applied to ALL cells in a merged range 
+            # otherwise the right/bottom borders of the merge will be missing!
+            if tl.border or tl.fill:
+                for r in range(start_row, end_row + 1):
+                    for c in range(start_col, end_col + 1):
+                        cell = sheet.cell(row=r, column=c)
+                        if tl.border:
+                            cell.border = copy(tl.border)
+                        if tl.fill:
+                            cell.fill = copy(tl.fill)
+
+    # -------------------------------------------------------------------
+    # Column widths  (Excel character units)
+    # -------------------------------------------------------------------
+    if isinstance(col_widths_raw, dict):
+        for col_str, width in col_widths_raw.items():
+            try:
+                col_idx    = int(col_str) + 1          # openpyxl is 1-based
+                col_letter = get_column_letter(col_idx)
+                sheet.column_dimensions[col_letter].width = float(width)
+            except (TypeError, ValueError):
+                continue
+
+    # -------------------------------------------------------------------
+    # Row heights  (Excel point units)
+    # -------------------------------------------------------------------
+    if isinstance(row_heights_raw, dict):
+        for row_str, height in row_heights_raw.items():
+            try:
+                row_idx = int(row_str) + 1             # openpyxl is 1-based
+                sheet.row_dimensions[row_idx].height = float(height)
+            except (TypeError, ValueError):
+                continue
+
+    # -------------------------------------------------------------------
+    # Save & respond
+    # -------------------------------------------------------------------
+    workbook.save(output)
+    output.seek(0)
+
+    filename = "nepali_translations.xlsx"
+
+    response = HttpResponse(
+        _strip_excel_creation_timestamps(output.getvalue()),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser])
+def import_excel(request):
+    uploaded_file = request.FILES.get("file")
+    if not uploaded_file:
+        return Response({"detail": "Choose an .xlsx workbook to import."}, status=status.HTTP_400_BAD_REQUEST)
+    if not uploaded_file.name.lower().endswith(".xlsx"):
+        return Response({"detail": "Only .xlsx workbooks are supported. Save legacy .xls files as .xlsx first."}, status=status.HTTP_400_BAD_REQUEST)
+    if uploaded_file.size > 12 * 1024 * 1024:
+        return Response({"detail": "The workbook is larger than the 12 MB import limit."}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+
+    file_bytes = uploaded_file.read()
+    try:
+        with ZipFile(BytesIO(file_bytes)) as archive:
+            workbook_parts = set(archive.namelist())
+            expanded_size = sum(part.file_size for part in archive.infolist())
+            if "[Content_Types].xml" not in workbook_parts or "xl/workbook.xml" not in workbook_parts:
+                raise ValueError("Missing XLSX workbook parts")
+            if expanded_size > 64 * 1024 * 1024:
+                return Response({"detail": "The uncompressed workbook is larger than the 64 MB safety limit."}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+        workbook = load_workbook(BytesIO(file_bytes), data_only=True, read_only=False)
+    except Exception:
+        return Response({"detail": "This file could not be read as an Excel workbook. Check the file and try again."}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not workbook.worksheets:
+        return Response({"detail": "This workbook has no readable worksheet."}, status=status.HTTP_400_BAD_REQUEST)
+
+    sheet = workbook.worksheets[0]
+    max_row = max(sheet.max_row, 1)
+    max_col = max(sheet.max_column, 1)
+    if max_row * max_col > 250_000:
+        return Response({"detail": "This worksheet is too large to import (maximum 250,000 cells)."}, status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE)
+
+    def color_hex(color):
+        if not color or color.type != "rgb" or not isinstance(color.rgb, str):
+            return None
+        return f"#{color.rgb[-6:].lower()}"
+
+    def border_width(cell):
+        styles = [
+            getattr(cell.border, side).style
+            for side in ("left", "right", "top", "bottom")
+            if getattr(cell.border, side) and getattr(cell.border, side).style
+        ]
+        if "thick" in styles:
+            return "thick"
+        if any(style.startswith("medium") or style == "double" for style in styles):
+            return "medium"
+        return "thin" if styles else "none"
+
+    cells = []
+    for row in sheet.iter_rows(min_row=1, max_row=max_row, min_col=1, max_col=max_col):
+        for cell in row:
+            value = cell.value
+            if value is not None and not isinstance(value, (str, int, float, bool)):
+                value = value.isoformat() if hasattr(value, "isoformat") else str(value)
+            style = None
+            if cell.has_style:
+                fill = color_hex(cell.fill.fgColor) if cell.fill.fill_type == "solid" else None
+                style = {
+                    "bold": bool(cell.font.bold),
+                    "italic": bool(cell.font.italic),
+                    "underline": bool(cell.font.underline),
+                    "heading": "h1" if cell.font.sz and cell.font.sz >= 18 else "h2" if cell.font.sz and cell.font.sz >= 15 else "h3" if cell.font.sz and cell.font.sz >= 13 else "normal",
+                    "align": cell.alignment.horizontal if cell.alignment.horizontal in {"center", "right"} else "left",
+                    "borderWidth": border_width(cell),
+                    "backgroundColor": fill,
+                }
+            if value is not None or style:
+                cells.append({"row": cell.row - 1, "col": cell.column - 1, "value": value, "style": style})
+
+    merges = []
+    for merged_range in sheet.merged_cells.ranges:
+        min_col, min_row, max_col, max_row = merged_range.bounds
+        merges.append({"startRow": min_row - 1, "endRow": max_row - 1, "startCol": min_col - 1, "endCol": max_col - 1})
+
+    col_widths = {
+        column_index_from_string(letter) - 1: round(dimension.width * 7.59)
+        for letter, dimension in sheet.column_dimensions.items()
+        if dimension.customWidth and dimension.width
+    }
+
+    return Response({
+        "cells": cells,
+        "merges": merges,
+        "rowCount": max_row,
+        "colCount": max_col,
+        "colWidths": col_widths,
+    })
+
+
