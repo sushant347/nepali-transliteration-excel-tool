@@ -1,9 +1,15 @@
+import os
+import secrets
+import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+IS_FROZEN = getattr(sys, "frozen", False)
 
-SECRET_KEY = "dev-only-secret-key-change-this"
-DEBUG = True
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or (
+    secrets.token_urlsafe(48) if IS_FROZEN else "dev-only-secret-key-change-this"
+)
+DEBUG = os.environ.get("DJANGO_DEBUG", "0" if IS_FROZEN else "1") == "1"
 
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
@@ -51,10 +57,21 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
+def _resolve_sqlite_path() -> Path:
+    if IS_FROZEN:
+        app_data = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "LipiAI"
+        try:
+            app_data.mkdir(parents=True, exist_ok=True)
+            return app_data / "db.sqlite3"
+        except OSError:
+            pass
+    return BASE_DIR / "db.sqlite3"
+
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": _resolve_sqlite_path(),
     }
 }
 
@@ -69,11 +86,21 @@ STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 CORS_ALLOWED_ORIGINS = [
+    "null",
+    "file://",
     "http://127.0.0.1:5173",
     "http://localhost:5173",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
+]
+
+CORS_EXPOSE_HEADERS = [
+    "Content-Disposition",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:5173",
+    "http://127.0.0.1:4173",
+    "http://localhost:4173",
 ]
