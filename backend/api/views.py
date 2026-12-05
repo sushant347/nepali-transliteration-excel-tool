@@ -106,3 +106,318 @@ def _strip_excel_creation_timestamps(workbook_bytes):
     return cleaned.getvalue()
 
 
+def _set_word_cell_background(cell, hex_color):
+    if not hex_color:
+        return
+    tc_pr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), hex_color)
+    tc_pr.append(shd)
+
+
+def _set_word_run_font(run, font_name):
+    if not font_name:
+        return
+    run.font.name = font_name
+    r_pr = run._element.get_or_add_rPr()
+    r_fonts = r_pr.get_or_add_rFonts()
+    r_fonts.set(qn("w:ascii"), font_name)
+    r_fonts.set(qn("w:hAnsi"), font_name)
+    r_fonts.set(qn("w:eastAsia"), font_name)
+
+
+def _get_word_run_font_name(run, paragraph=None):
+    candidates = [
+        getattr(getattr(run, "font", None), "name", None),
+        getattr(getattr(getattr(run, "style", None), "font", None), "name", None),
+        getattr(getattr(getattr(paragraph, "style", None), "font", None), "name", None),
+    ]
+    try:
+        r_fonts = run._element.rPr.rFonts if run._element.rPr is not None else None
+        if r_fonts is not None:
+            candidates.extend([
+                r_fonts.get(qn("w:ascii")),
+                r_fonts.get(qn("w:hAnsi")),
+                r_fonts.get(qn("w:cs")),
+                r_fonts.get(qn("w:eastAsia")),
+            ])
+    except Exception:
+        pass
+    for candidate in candidates:
+        if candidate:
+            return str(candidate)
+    return ""
+
+
+def _apply_word_page_setup(document):
+    if not document.sections:
+        return
+    section = document.sections[0]
+    section.page_width = Mm(210)
+    section.page_height = Mm(297)
+    margin = Mm(25.4)
+    section.top_margin = margin
+    section.bottom_margin = margin
+    section.left_margin = margin
+    section.right_margin = margin
+
+
+def _apply_word_defaults(document, font_name=None):
+    base_font = font_name or "Calibri"
+    try:
+        style = document.styles["Normal"]
+        style.font.name = base_font
+        style.font.size = Pt(11)
+        r_pr = style._element.get_or_add_rPr()
+        r_fonts = r_pr.get_or_add_rFonts()
+        r_fonts.set(qn("w:ascii"), base_font)
+        r_fonts.set(qn("w:hAnsi"), base_font)
+        r_fonts.set(qn("w:eastAsia"), base_font)
+    except Exception:
+        return
+
+
+def _paragraph_has_page_break(paragraph):
+    try:
+        for br in paragraph._element.findall(".//w:br", paragraph._element.nsmap):
+            if br.get(qn("w:type")) == "page":
+                return True
+    except Exception:
+        return False
+    return False
+
+
+def _parse_text_align(style_value):
+    if not style_value:
+        return "left"
+    for part in str(style_value).split(";"):
+        if ":" not in part:
+            continue
+        key, value = part.split(":", 1)
+        if key.strip().lower() == "text-align":
+            return value.strip().lower()
+    return "left"
+
+
+def _get_style_value(style_value, key):
+    if not style_value:
+        return None
+    for part in str(style_value).split(";"):
+        if ":" not in part:
+            continue
+        name, value = part.split(":", 1)
+        if name.strip().lower() == key:
+            return value.strip().lower()
+    return None
+
+
+def _alignment_from_css(value):
+    align = (value or "left").lower()
+    if align == "center":
+        return WD_ALIGN_PARAGRAPH.CENTER
+    if align == "right":
+        return WD_ALIGN_PARAGRAPH.RIGHT
+    if align == "justify":
+        return WD_ALIGN_PARAGRAPH.JUSTIFY
+    return WD_ALIGN_PARAGRAPH.LEFT
+
+
+def _alignment_to_css(value):
+    if value == WD_ALIGN_PARAGRAPH.CENTER:
+        return "center"
+    if value == WD_ALIGN_PARAGRAPH.RIGHT:
+        return "right"
+    if value == WD_ALIGN_PARAGRAPH.JUSTIFY:
+        return "justify"
+    return "left"
+
+
+def _append_html_node(paragraph, node, style, font_name=None):
+    if isinstance(node, NavigableString):
+        text = str(node).replace("\xa0", " ")
+        if not text:
+            return
+        run = paragraph.add_run(text)
+        run.bold = style.get("bold", False)
+        run.italic = style.get("italic", False)
+        run.underline = style.get("underline", False)
+        if font_name:
+            _set_word_run_font(run, font_name)
+        return
+
+    if not isinstance(node, Tag):
+        return
+
+    tag = node.name.lower()
+    if tag == "br":
+        paragraph.add_run().add_break()
+        return
+
+    next_style = dict(style)
+    style_attr = node.get("style") if isinstance(node, Tag) else None
+    if style_attr:
+        weight = _get_style_value(style_attr, "font-weight")
+        if weight and (weight == "bold" or (weight.isdigit() and int(weight) >= 600)):
+            next_style["bold"] = True
+        font_style = _get_style_value(style_attr, "font-style")
+        if font_style == "italic":
+            next_style["italic"] = True
+        decoration = _get_style_value(style_attr, "text-decoration")
+        if decoration and "underline" in decoration:
+            next_style["underline"] = True
+    if tag in {"strong", "b"}:
+        next_style["bold"] = True
+    if tag in {"em", "i"}:
+        next_style["italic"] = True
+    if tag == "u":
+        next_style["underline"] = True
+
+    for child in node.children:
+        _append_html_node(paragraph, child, next_style, font_name)
+
+
+def _node_has_page_break(node):
+    if not isinstance(node, Tag):
+        return False
+    classes = node.get("class") or []
+    if any(cls in classes for cls in ("word-page-break", "manual-page-break", "auto-page-break")):
+        return True
+    style = str(node.get("style") or "").lower()
+    if "page-break-before" in style and "always" in style:
+        return True
+    if "break-before" in style and "page" in style:
+        return True
+    return False
+
+
+def _html_to_word_document(html, font_name=None):
+    document = Document()
+    _apply_word_page_setup(document)
+    _apply_word_defaults(document, font_name=font_name)
+    soup = BeautifulSoup(html or "", "html.parser")
+    container = soup.body or soup
+
+    def add_paragraph_to(doc_container):
+        if hasattr(doc_container, "paragraphs") and len(doc_container.paragraphs) == 1:
+            p = doc_container.paragraphs[0]
+            if not p.text and not p.runs and p._element.getprevious() is None:
+                return p
+        return doc_container.add_paragraph()
+
+    def process_container(container_node, doc_container):
+        nodes = [
+            node
+            for node in container_node.contents
+            if not (isinstance(node, NavigableString) and not str(node).strip())
+        ]
+
+        if not nodes and hasattr(doc_container, "add_paragraph"):
+            return
+
+        heading_map = {"h1": "Heading 1", "h2": "Heading 2", "h3": "Heading 3"}
+
+        for node in nodes:
+            if isinstance(node, NavigableString):
+                add_paragraph_to(doc_container).add_run(str(node).strip())
+                continue
+
+            if not isinstance(node, Tag):
+                continue
+
+            tag = node.name.lower()
+            if tag == "br":
+                add_paragraph_to(doc_container)
+                continue
+
+            if _node_has_page_break(node):
+                paragraph = add_paragraph_to(doc_container)
+                paragraph.add_run().add_break(WD_BREAK.PAGE)
+                continue
+
+            if tag == "table":
+                rows = node.find_all("tr", recursive=False)
+                if not rows:
+                    tbody = node.find("tbody", recursive=False)
+                    if tbody:
+                        rows = tbody.find_all("tr", recursive=False)
+                if not rows:
+                    continue
+
+                # Lay out row/column spans before creating the Word table so
+                # imported DOCX merges survive a Word → HTML → Word round trip.
+                occupied = set()
+                placements = []
+                num_cols = 0
+                for row_idx, row_node in enumerate(rows):
+                    col_idx = 0
+                    for cell_node in row_node.find_all(["td", "th"], recursive=False):
+                        while (row_idx, col_idx) in occupied and col_idx < 63:
+                            col_idx += 1
+                        if col_idx >= 63:
+                            break
+                        try:
+                            col_span = max(1, min(63 - col_idx, int(cell_node.get("colspan", 1))))
+                        except (TypeError, ValueError):
+                            col_span = 1
+                        try:
+                            row_span = max(1, min(len(rows) - row_idx, int(cell_node.get("rowspan", 1))))
+                        except (TypeError, ValueError):
+                            row_span = 1
+                        placements.append((row_idx, col_idx, row_span, col_span, cell_node))
+                        for covered_row in range(row_idx, row_idx + row_span):
+                            for covered_col in range(col_idx, col_idx + col_span):
+                                occupied.add((covered_row, covered_col))
+                        col_idx += col_span
+                        num_cols = max(num_cols, col_idx)
+
+                if not placements:
+                    continue
+                table = doc_container.add_table(rows=len(rows), cols=max(1, num_cols))
+                table.style = "Table Grid"
+                for row_idx, col_idx, row_span, col_span, cell_node in placements:
+                    word_cell = table.cell(row_idx, col_idx)
+                    if row_span > 1 or col_span > 1:
+                        word_cell = word_cell.merge(table.cell(row_idx + row_span - 1, col_idx + col_span - 1))
+                    process_container(cell_node, word_cell)
+                continue
+
+            if tag in {"ul", "ol"}:
+                list_style = "List Number" if tag == "ol" else "List Bullet"
+                for item in node.find_all("li", recursive=False):
+                    paragraph = add_paragraph_to(doc_container)
+                    paragraph.style = list_style
+                    paragraph.alignment = _alignment_from_css(_parse_text_align(item.get("style")))
+                    for child in item.children:
+                        if isinstance(child, Tag) and child.name.lower() in {"ul", "ol"}:
+                            process_container(child, doc_container)
+                        else:
+                            _append_html_node(paragraph, child, {"bold": False, "italic": False, "underline": False}, font_name)
+                continue
+
+            if tag in {"div", "span"} and node.find(["table", "p", "div", "h1", "h2", "h3"], recursive=False):
+                process_container(node, doc_container)
+                continue
+
+            if tag in heading_map:
+                paragraph = add_paragraph_to(doc_container)
+                paragraph.style = heading_map[tag]
+                paragraph.alignment = _alignment_from_css(_parse_text_align(node.get("style")))
+                for child in node.children:
+                    _append_html_node(paragraph, child, {"bold": False, "italic": False, "underline": False}, font_name)
+                continue
+
+            paragraph = add_paragraph_to(doc_container)
+            paragraph.alignment = _alignment_from_css(_parse_text_align(node.get("style")))
+            for child in node.children:
+                _append_html_node(paragraph, child, {"bold": False, "italic": False, "underline": False}, font_name)
+
+    if len(document.paragraphs) == 1 and not document.paragraphs[0].text:
+        p = document.paragraphs[0]._element
+        p.getparent().remove(p)
+
+    process_container(container, document)
+    return document
+
+
